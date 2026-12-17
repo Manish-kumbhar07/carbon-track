@@ -1,0 +1,6 @@
+{
+  "name": "CarbonTrack",
+  "description": "Traceable Scope 3 supply chain logistics emissions reporting, AI freight receipt extraction, mode-switch scenario simulation, and SHA-256 report verification for SMEs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

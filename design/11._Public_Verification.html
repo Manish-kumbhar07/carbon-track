@@ -1,0 +1,203 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Document Verification — CarbonTrack</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="6562724f84b2dfca===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'forest-green': '#14532D',
+        'emerald': '#10B981',
+        'slate': '#0F172A',
+        'off-white': '#F8FAFC',
+        'amber': '#F59E0B',
+        'red': '#EF4444',
+        'primary': '#14532D',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#166534',
+        'primary-container': '#DCFCE7',
+        'on-primary-container': '#14532D',
+        'accent': '#10B981',
+        'on-accent': '#002113',
+        'accent-container': '#D1FAE5',
+        'on-accent-container': '#065F46',
+        'background': '#F8FAFC',
+        'on-background': '#0F172A',
+        'surface': '#FFFFFF',
+        'on-surface': '#0F172A',
+        'surface-container-low': '#F8FAFC',
+        'surface-container': '#F1F5F9',
+        'surface-container-high': '#E2E8F0',
+        'on-surface-variant': '#475569',
+        'outline': '#CBD5E1',
+        'outline-variant': '#E2E8F0',
+        'success': '#10B981',
+        'on-success': '#002113',
+        'success-container': '#D1FAE5',
+        'on-success-container': '#065F46',
+        'warning': '#F59E0B',
+        'on-warning': '#451A03',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'error': '#EF4444',
+        'on-error': '#3C0909',
+        'error-container': '#FEE2E2',
+        'on-error-container': '#991B1B',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col">
+    <header class="bg-surface border-b border-outline-variant">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+        <a href="../landing-login/LandingLogin.html" class="flex items-center gap-2">
+          <span class="w-7 h-7 rounded-sm bg-primary text-on-primary flex items-center justify-center">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">eco</span>
+          </span>
+          <span class="font-headline text-title-lg text-on-surface tracking-tight" data-design-text-token="title-lg">CarbonTrack</span>
+        </a>
+        <div class="flex items-center gap-5">
+          <a href="../methodology/Methodology.html" class="font-label text-label-md text-on-surface-variant hover:text-on-surface">Methodology</a>
+          <a href="../b2b-directory/B2BDirectory.html" class="font-label text-label-md text-primary hover:underline">Supplier Directory</a>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 flex flex-col items-center justify-center px-4 py-12">
+      <section class="w-full max-w-xl bg-surface border border-outline-variant rounded-md shadow-sm overflow-hidden">
+        <div class="px-6 py-4 bg-surface-container-low border-b border-outline-variant flex items-center justify-between">
+          <span class="font-mono text-mono-sm text-on-surface-variant">CRYPTOGRAPHIC LEDGER CHECK</span>
+          <span class="font-mono text-mono-sm text-on-success-container bg-success-container px-2 py-0.5 rounded-sm">SHA-256 MATCH</span>
+        </div>
+
+        <div class="p-6 sm:p-8 flex flex-col gap-6">
+          <div class="flex flex-col items-center text-center gap-3">
+            <div class="w-14 h-14 rounded-full bg-success-container text-on-success-container flex items-center justify-center">
+              <span class="material-symbols-outlined text-[32px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">check_circle</span>
+            </div>
+            <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Document Verified</h1>
+            <span class="inline-flex items-center px-3 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-md">
+              Integrity Confirmed — document has not been tampered with
+            </span>
+          </div>
+
+          <dl class="divide-y divide-outline-variant border-t border-b border-outline-variant">
+            <div class="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <dt class="font-label text-label-md text-on-surface-variant">Document Hash</dt>
+              <dd class="flex items-center gap-2">
+                <code id="doc-hash" class="font-mono text-mono-md text-on-surface bg-surface-container-low border border-outline-variant px-2.5 py-1 rounded-sm">e3b0c44298fc1c14...9b72a4f8d1</code>
+                <button type="button" onclick="copyHash()" aria-label="Copy SHA-256 hash" class="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-outline bg-surface text-on-surface hover:bg-surface-container font-label text-label-sm cursor-pointer">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">content_copy</span>
+                  <span id="hash-copy-label">Copy</span>
+                </button>
+              </dd>
+            </div>
+            <div class="py-3.5 flex flex-col sm:flex-row sm:justify-between gap-1">
+              <dt class="font-label text-label-md text-on-surface-variant">Upload Date</dt>
+              <dd class="font-mono text-mono-md text-on-surface tabular-nums">14 Dec 2026, 14:22 UTC</dd>
+            </div>
+            <div class="py-3.5 flex flex-col sm:flex-row sm:justify-between gap-1">
+              <dt class="font-label text-label-md text-on-surface-variant">Organization</dt>
+              <dd class="font-body text-body-md text-on-surface">Raw Furniture Manufacture</dd>
+            </div>
+            <div class="py-3.5 flex flex-col sm:flex-row sm:justify-between gap-1">
+              <dt class="font-label text-label-md text-on-surface-variant">Shipment ID</dt>
+              <dd class="font-mono text-mono-md text-on-surface">SHP-2026-1042</dd>
+            </div>
+            <div class="py-3.5 flex flex-col sm:flex-row sm:justify-between gap-1">
+              <dt class="font-label text-label-md text-on-surface-variant">Factor Version</dt>
+              <dd class="font-mono text-mono-md text-on-surface">GLEC_v3</dd>
+            </div>
+          </dl>
+
+          <div class="rounded bg-surface-container-low border border-outline-variant p-4 flex items-start gap-2.5">
+            <span class="material-symbols-outlined text-on-surface-variant text-[18px] mt-0.5 shrink-0" aria-hidden="true">info</span>
+            <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">
+              This page confirms the uploaded document matches its cryptographic hash. It does not certify the accuracy of the underlying data.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    function copyHash() {
+      var hash = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b8559b72a4f8d1';
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(hash).catch(function () {});
+      }
+      document.getElementById('hash-copy-label').textContent = 'Copied';
+      setTimeout(function () { document.getElementById('hash-copy-label').textContent = 'Copy'; }, 2000);
+    }
+  </script>
+
+
+</body></html>

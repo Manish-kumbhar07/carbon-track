@@ -1,0 +1,331 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shipments — CarbonTrack</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="6562724f84b2dfca===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'forest-green': '#14532D',
+        'emerald': '#10B981',
+        'slate': '#0F172A',
+        'off-white': '#F8FAFC',
+        'amber': '#F59E0B',
+        'red': '#EF4444',
+        'primary': '#14532D',
+        'on-primary': '#FFFFFF',
+        'primary-hover': '#166534',
+        'primary-container': '#DCFCE7',
+        'on-primary-container': '#14532D',
+        'accent': '#10B981',
+        'on-accent': '#002113',
+        'accent-container': '#D1FAE5',
+        'on-accent-container': '#065F46',
+        'background': '#F8FAFC',
+        'on-background': '#0F172A',
+        'surface': '#FFFFFF',
+        'on-surface': '#0F172A',
+        'surface-container-low': '#F8FAFC',
+        'surface-container': '#F1F5F9',
+        'surface-container-high': '#E2E8F0',
+        'on-surface-variant': '#475569',
+        'outline': '#CBD5E1',
+        'outline-variant': '#E2E8F0',
+        'success': '#10B981',
+        'on-success': '#002113',
+        'success-container': '#D1FAE5',
+        'on-success-container': '#065F46',
+        'warning': '#F59E0B',
+        'on-warning': '#451A03',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'error': '#EF4444',
+        'on-error': '#3C0909',
+        'error-container': '#FEE2E2',
+        'on-error-container': '#991B1B',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['40px', { lineHeight: '48px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '32px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '400' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-background text-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col">
+    <header class="bg-surface border-b border-outline-variant sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-6">
+          <a href="../sme-dashboard/SMEDashboard.html" class="flex items-center gap-2 shrink-0">
+            <span class="w-7 h-7 rounded-sm bg-primary text-on-primary flex items-center justify-center">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">eco</span>
+            </span>
+            <span class="font-headline text-title-lg text-on-surface tracking-tight" data-design-text-token="title-lg">CarbonTrack</span>
+          </a>
+          <nav class="hidden lg:flex items-center gap-1" aria-label="Primary">
+            <a href="../sme-dashboard/SMEDashboard.html" class="px-3 py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-md transition-colors duration-state-change">Dashboard</a>
+            <a href="../add-shipment/AddShipment.html" class="px-3 py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-md transition-colors duration-state-change">Add Shipment</a>
+            <a href="../shipments-list/ShipmentsList.html" aria-current="page" class="px-3 py-1.5 rounded-sm bg-surface-container text-on-surface font-label text-label-md border border-outline-variant">Shipments</a>
+            <a href="../scenario-simulator/ScenarioSimulator.html" class="px-3 py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-md transition-colors duration-state-change">Simulator</a>
+            <a href="../reports/Reports.html" class="px-3 py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-md transition-colors duration-state-change">Reports</a>
+            <a href="../b2b-directory/B2BDirectory.html" class="px-3 py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-md transition-colors duration-state-change">Directory</a>
+            <a href="../methodology/Methodology.html" class="px-3 py-1.5 rounded-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-md transition-colors duration-state-change">Methodology</a>
+          </nav>
+        </div>
+        <div class="flex items-center gap-3">
+          <div class="hidden sm:inline-flex items-center gap-2 px-2.5 py-1 rounded-sm bg-surface-container-low border border-outline-variant">
+            <span class="w-2 h-2 rounded-full bg-accent"></span>
+            <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Raw Furniture Manufacture</span>
+          </div>
+          <a href="../landing-login/LandingLogin.html" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border border-outline-variant bg-surface text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-md transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">logout</span>
+            <span data-design-text-token="label-md">Logout</span>
+          </a>
+          <button type="button" onclick="document.getElementById(&#39;mobile-nav&#39;).classList.toggle(&#39;hidden&#39;)" aria-label="Toggle navigation" class="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded-sm border border-outline-variant bg-surface text-on-surface">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">menu</span>
+          </button>
+        </div>
+      </div>
+      <div id="mobile-nav" class="hidden lg:hidden border-t border-outline-variant bg-surface px-4 py-3">
+        <nav class="flex flex-col gap-1" aria-label="Mobile Primary">
+          <a href="../sme-dashboard/SMEDashboard.html" class="px-3 py-2 rounded-sm text-on-surface-variant hover:bg-surface-container-low font-label text-label-md">Dashboard</a>
+          <a href="../add-shipment/AddShipment.html" class="px-3 py-2 rounded-sm text-on-surface-variant hover:bg-surface-container-low font-label text-label-md">Add Shipment</a>
+          <a href="../shipments-list/ShipmentsList.html" class="px-3 py-2 rounded-sm bg-surface-container text-on-surface font-label text-label-md">Shipments</a>
+          <a href="../scenario-simulator/ScenarioSimulator.html" class="px-3 py-2 rounded-sm text-on-surface-variant hover:bg-surface-container-low font-label text-label-md">Simulator</a>
+          <a href="../reports/Reports.html" class="px-3 py-2 rounded-sm text-on-surface-variant hover:bg-surface-container-low font-label text-label-md">Reports</a>
+          <a href="../b2b-directory/B2BDirectory.html" class="px-3 py-2 rounded-sm text-on-surface-variant hover:bg-surface-container-low font-label text-label-md">Directory</a>
+          <a href="../methodology/Methodology.html" class="px-3 py-2 rounded-sm text-on-surface-variant hover:bg-surface-container-low font-label text-label-md">Methodology</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-8 flex flex-col gap-6">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2 mb-1">
+            <span class="font-mono text-mono-sm text-on-surface-variant">FREIGHT LEDGER</span>
+            <span class="font-mono text-mono-sm text-on-surface-variant">·</span>
+            <span class="font-mono text-mono-sm text-primary">24 RECORDS</span>
+          </div>
+          <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Shipments</h1>
+        </div>
+        <a href="../add-shipment/AddShipment.html" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-primary text-on-primary font-label text-label-lg hover:bg-primary-hover transition-colors duration-state-change self-start sm:self-auto">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+          <span data-design-text-token="label-lg">Add Shipment</span>
+        </a>
+      </div>
+
+      <section class="bg-surface border border-outline-variant rounded-md p-4 shadow-sm flex flex-wrap items-end justify-between gap-4">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 flex-1">
+          <label class="flex flex-col gap-1">
+            <span class="font-mono text-mono-sm text-on-surface-variant">DATE RANGE</span>
+            <select class="rounded border border-outline bg-surface px-3 py-2 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none">
+              <option>Last 30 days</option>
+              <option selected>Last 90 days</option>
+              <option>Year to date (2026)</option>
+            </select>
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-mono text-mono-sm text-on-surface-variant">TRANSPORT MODE</span>
+            <select id="filter-mode" onchange="filterRows()" class="rounded border border-outline bg-surface px-3 py-2 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none">
+              <option value="all">All Modes</option>
+              <option value="Heavy Truck">Heavy Truck</option>
+              <option value="Light Truck">Light Truck</option>
+              <option value="Rail Freight">Rail Freight</option>
+              <option value="Sea Freight">Sea Freight</option>
+            </select>
+          </label>
+          <label class="flex flex-col gap-1">
+            <span class="font-mono text-mono-sm text-on-surface-variant">DATA SOURCE</span>
+            <select id="filter-source" onchange="filterRows()" class="rounded border border-outline bg-surface px-3 py-2 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none">
+              <option value="all">All Sources</option>
+              <option value="AI-Extracted">AI-Extracted</option>
+              <option value="Manual">Manual</option>
+            </select>
+          </label>
+        </div>
+        <button type="button" onclick="toggleEmptyState()" class="px-3 py-2 rounded border border-outline-variant bg-surface-container-low text-on-surface-variant hover:text-on-surface font-mono text-mono-sm cursor-pointer">
+          Toggle Empty State
+        </button>
+      </section>
+
+      <section id="shipments-table-wrap" class="bg-surface border border-outline-variant rounded-md overflow-hidden shadow-sm">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead class="bg-surface-container-low border-b border-outline-variant">
+              <tr>
+                <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface-variant">Date</th>
+                <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface-variant">Supplier</th>
+                <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface-variant">Weight</th>
+                <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface-variant">Distance</th>
+                <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface-variant">Mode</th>
+                <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface-variant">CO₂e (±12%)</th>
+                <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface-variant">Data Source</th>
+                <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface-variant">Verification</th>
+                <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface-variant text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="shipments-tbody" class="divide-y divide-outline-variant">
+              <tr data-mode="Heavy Truck" data-source="AI-Extracted" class="hover:bg-surface-container-low">
+                <td class="px-4 py-3 font-mono text-mono-sm text-on-surface-variant tabular-nums">14 Dec 2026</td>
+                <td class="px-4 py-3 font-body text-body-md text-on-surface">Delux Furniture</td>
+                <td class="px-4 py-3 font-mono text-mono-sm text-on-surface tabular-nums">2.0 t</td>
+                <td class="px-4 py-3 font-mono text-mono-sm text-on-surface tabular-nums">35 km</td>
+                <td class="px-4 py-3 font-body text-body-md text-on-surface">Heavy Truck</td>
+                <td class="px-4 py-3 font-mono text-mono-md text-on-surface tabular-nums">5.6 kg</td>
+                <td class="px-4 py-3 min-w-[140px]"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">AI-Extracted</span></td>
+                <td class="px-4 py-3"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Verified</span></td>
+                <td class="px-4 py-3 text-right space-x-3">
+                  <a href="../scenario-simulator/ScenarioSimulator.html" class="font-label text-label-md text-primary hover:underline">View</a>
+                  <a href="../reports/Reports.html" class="font-label text-label-md text-on-surface-variant hover:text-on-surface">Download PDF</a>
+                </td>
+              </tr>
+              <tr data-mode="Rail Freight" data-source="AI-Extracted" class="hover:bg-surface-container-low">
+                <td class="px-4 py-3 font-mono text-mono-sm text-on-surface-variant tabular-nums">12 Dec 2026</td>
+                <td class="px-4 py-3 font-body text-body-md text-on-surface">Konkan Timber Co.</td>
+                <td class="px-4 py-3 font-mono text-mono-sm text-on-surface tabular-nums">4.5 t</td>
+                <td class="px-4 py-3 font-mono text-mono-sm text-on-surface tabular-nums">185 km</td>
+                <td class="px-4 py-3 font-body text-body-md text-on-surface">Rail Freight</td>
+                <td class="px-4 py-3 font-mono text-mono-md text-on-surface tabular-nums">14.2 kg</td>
+                <td class="px-4 py-3 min-w-[140px]"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">AI-Extracted</span></td>
+                <td class="px-4 py-3"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Verified</span></td>
+                <td class="px-4 py-3 text-right space-x-3">
+                  <a href="../scenario-simulator/ScenarioSimulator.html" class="font-label text-label-md text-primary hover:underline">View</a>
+                  <a href="../reports/Reports.html" class="font-label text-label-md text-on-surface-variant hover:text-on-surface">Download PDF</a>
+                </td>
+              </tr>
+              <tr data-mode="Light Truck" data-source="Manual" class="hover:bg-surface-container-low">
+                <td class="px-4 py-3 font-mono text-mono-sm text-on-surface-variant tabular-nums">09 Dec 2026</td>
+                <td class="px-4 py-3 font-body text-body-md text-on-surface">Western Hardware Ltd.</td>
+                <td class="px-4 py-3 font-mono text-mono-sm text-on-surface tabular-nums">1.2 t</td>
+                <td class="px-4 py-3 font-mono text-mono-sm text-on-surface tabular-nums">64 km</td>
+                <td class="px-4 py-3 font-body text-body-md text-on-surface">Light Truck</td>
+                <td class="px-4 py-3 font-mono text-mono-md text-on-surface tabular-nums">8.4 kg</td>
+                <td class="px-4 py-3 min-w-[140px]"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm">Manual</span></td>
+                <td class="px-4 py-3"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm">Self-reported</span></td>
+                <td class="px-4 py-3 text-right space-x-3">
+                  <a href="../scenario-simulator/ScenarioSimulator.html" class="font-label text-label-md text-primary hover:underline">View</a>
+                  <a href="../reports/Reports.html" class="font-label text-label-md text-on-surface-variant hover:text-on-surface">Download PDF</a>
+                </td>
+              </tr>
+              <tr data-mode="Sea Freight" data-source="AI-Extracted" class="hover:bg-surface-container-low">
+                <td class="px-4 py-3 font-mono text-mono-sm text-on-surface-variant tabular-nums">04 Dec 2026</td>
+                <td class="px-4 py-3 font-body text-body-md text-on-surface">Malabar Veneers</td>
+                <td class="px-4 py-3 font-mono text-mono-sm text-on-surface tabular-nums">6.0 t</td>
+                <td class="px-4 py-3 font-mono text-mono-sm text-on-surface tabular-nums">920 km</td>
+                <td class="px-4 py-3 font-body text-body-md text-on-surface">Sea Freight</td>
+                <td class="px-4 py-3 font-mono text-mono-md text-on-surface tabular-nums">60.7 kg</td>
+                <td class="px-4 py-3 min-w-[140px]"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">AI-Extracted</span></td>
+                <td class="px-4 py-3"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Verified</span></td>
+                <td class="px-4 py-3 text-right space-x-3">
+                  <a href="../scenario-simulator/ScenarioSimulator.html" class="font-label text-label-md text-primary hover:underline">View</a>
+                  <a href="../reports/Reports.html" class="font-label text-label-md text-on-surface-variant hover:text-on-surface">Download PDF</a>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="empty-state" hidden class="bg-surface border border-outline-variant rounded-md p-12 text-center shadow-sm flex flex-col items-center gap-3">
+        <div class="w-11 h-11 rounded-sm bg-surface-container text-on-surface-variant flex items-center justify-center">
+          <span class="material-symbols-outlined text-[22px]" aria-hidden="true">inventory_2</span>
+        </div>
+        <h2 class="font-title text-title-lg text-on-surface" data-design-text-token="title-lg">No shipments yet. Add your first shipment.</h2>
+        <p class="font-body text-body-md text-on-surface-variant max-w-md">Upload a freight invoice or enter shipment details manually to calculate Scope 3 logistics emissions.</p>
+        <a href="../add-shipment/AddShipment.html" class="mt-2 inline-flex items-center gap-2 px-4 py-2 rounded bg-primary text-on-primary font-label text-label-md hover:bg-primary-hover">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+          <span>+ Add Shipment</span>
+        </a>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    function filterRows() {
+      var mode = document.getElementById('filter-mode').value;
+      var source = document.getElementById('filter-source').value;
+      var rows = document.querySelectorAll('#shipments-tbody tr');
+      var visible = 0;
+      rows.forEach(function (r) {
+        var matchMode = mode === 'all' || r.getAttribute('data-mode') === mode;
+        var matchSource = source === 'all' || r.getAttribute('data-source') === source;
+        r.hidden = !(matchMode && matchSource);
+        if (!r.hidden) visible++;
+      });
+      document.getElementById('shipments-table-wrap').hidden = visible === 0;
+      document.getElementById('empty-state').hidden = visible > 0;
+    }
+    function toggleEmptyState() {
+      var table = document.getElementById('shipments-table-wrap');
+      var empty = document.getElementById('empty-state');
+      var showEmpty = !empty.hidden;
+      table.hidden = !showEmpty;
+      empty.hidden = showEmpty;
+    }
+  </script>
+
+
+</body></html>
