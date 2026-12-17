@@ -1,6 +1,7 @@
 """Flask application factory and MySQL/JWT/CORS/Blueprint initialization."""
 
 import os
+from urllib.parse import parse_qs, urlencode, urlsplit, urlunsplit
 
 from dotenv import load_dotenv
 from flask import Flask, jsonify
@@ -27,25 +28,62 @@ _DEFAULT_FACTORS = (
 )
 
 
+def _normalize_mysql_url(raw_url: str) -> tuple[str, dict]:
+    """Normalize mysql:// -> mysql+pymysql:// and translate ssl-mode query params for PyMySQL."""
+    url = raw_url.strip()
+    if url.startswith('mysql://'):
+        url = 'mysql+pymysql://' + url[len('mysql://'):]
+
+    parts = urlsplit(url)
+    query = parse_qs(parts.query, keep_blank_values=True)
+    connect_args: dict = {}
+
+    ssl_param = (
+        query.pop('ssl-mode', [None])[0]
+        or query.pop('ssl_mode', [None])[0]
+        or query.pop('ssl', [None])[0]
+    )
+    if ssl_param and str(ssl_param).lower() not in ('disabled', 'false', '0', 'off'):
+        connect_args['ssl'] = {'check_hostname': False}
+    elif any(host_hint in (parts.hostname or '') for host_hint in ('aivencloud.com', 'psdb.cloud', 'tidbcloud.com')):
+        connect_args['ssl'] = {'check_hostname': False}
+
+    clean_query = urlencode(query, doseq=True)
+    clean_url = urlunsplit((parts.scheme, parts.netloc, parts.path, clean_query, parts.fragment))
+    return clean_url, connect_args
+
+
 def create_app(test_config: dict | None = None) -> Flask:
     load_dotenv()
 
     app = Flask(__name__)
 
-    db_url = os.getenv('DATABASE_URL', '').strip()
+    raw_db_url = os.getenv('DATABASE_URL', '').strip()
+    connect_args: dict = {}
     if test_config and 'SQLALCHEMY_DATABASE_URI' in test_config:
         app.config['SQLALCHEMY_DATABASE_URI'] = test_config['SQLALCHEMY_DATABASE_URI']
     elif os.getenv('TESTING'):
-        app.config['SQLALCHEMY_DATABASE_URI'] = db_url or 'sqlite:///:memory:'
+        if raw_db_url:
+            clean_url, connect_args = _normalize_mysql_url(raw_db_url)
+            app.config['SQLALCHEMY_DATABASE_URI'] = clean_url
+        else:
+            app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///:memory:'
     else:
-        app.config['SQLALCHEMY_DATABASE_URI'] = db_url or 'mysql+pymysql://unconfigured/carbontrack'
+        if raw_db_url:
+            clean_url, connect_args = _normalize_mysql_url(raw_db_url)
+            app.config['SQLALCHEMY_DATABASE_URI'] = clean_url
+        else:
+            app.config['SQLALCHEMY_DATABASE_URI'] = 'mysql+pymysql://unconfigured/carbontrack'
 
     app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
     if not (test_config and 'sqlite' in str(test_config.get('SQLALCHEMY_DATABASE_URI', ''))):
-        app.config['SQLALCHEMY_ENGINE_OPTIONS'] = {
+        engine_opts: dict = {
             'pool_pre_ping': True,
             'pool_recycle': 280,
         }
+        if connect_args:
+            engine_opts['connect_args'] = connect_args
+        app.config['SQLALCHEMY_ENGINE_OPTIONS'] = engine_opts
     app.config['JWT_SECRET_KEY'] = os.getenv('JWT_SECRET_KEY', 'dev-change-me-in-production')
 
     if test_config:
@@ -104,7 +142,8 @@ def create_app(test_config: dict | None = None) -> Flask:
             schema_ready['done'] = True
         except SQLAlchemyError as exc:
             db.session.rollback()
-            return jsonify({'message': f'Database connection error: {exc.__class__.__name__}'}), 500
+            detail = str(getattr(exc, 'orig', exc))
+            return jsonify({'message': f'Database connection error: {detail}'}), 500
         return None
 
     @jwt.unauthorized_loader
