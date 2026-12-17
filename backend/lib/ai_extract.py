@@ -107,6 +107,7 @@ def _call_gemini(
     text: str,
     images: list[bytes],
     mime_type: str,
+    raw_buffer: bytes = b'',
 ) -> dict:
     from google import genai
     from google.genai import types
@@ -119,6 +120,8 @@ def _call_gemini(
         img_mime = mime_type if mime_type.startswith('image/') else 'image/png'
         for img_bytes in images[:2]:
             contents.append(types.Part.from_bytes(data=img_bytes, mime_type=img_mime))
+    elif source_type == 'scanned_pdf' and raw_buffer:
+        contents.append(types.Part.from_bytes(data=raw_buffer, mime_type='application/pdf'))
     else:
         contents.append('No readable text or image content available.')
 
@@ -212,7 +215,7 @@ def extract_receipt(
     if provider_pref != 'fallback':
         if try_gemini:
             try:
-                extracted = _call_gemini(gemini_key, source_type, text, images, mime_type)
+                extracted = _call_gemini(gemini_key, source_type, text, images, mime_type, file_buffer)
                 return {
                     'extracted': extracted,
                     'provider': 'gemini',
