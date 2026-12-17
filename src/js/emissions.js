@@ -1,17 +1,17 @@
 export const GLEC_FACTORS = {
-  'Light Truck': 0.11,
+  'Light Truck': 0.09,
   'Heavy Truck': 0.08,
-  'Rail Freight': 0.017,
-  'Sea Freight': 0.011,
+  'Rail Freight': 0.03,
+  'Sea Freight': 0.016,
   'Air Freight': 0.6,
 };
 
 export const COST_MULTIPLIER_VS_HEAVY_TRUCK = {
   'Light Truck': 1.15,
   'Heavy Truck': 1.0,
-  'Rail Freight': 0.7333,
-  'Sea Freight': 0.6,
-  'Air Freight': 4.0,
+  'Rail Freight': 0.72,
+  'Sea Freight': 0.55,
+  'Air Freight': 3.2,
 };
 
 export const MODE_TO_DEFAULT_VEHICLE = {
@@ -30,12 +30,14 @@ export const VEHICLE_TO_MODE = {
 };
 
 export function calculateCo2eKg(weightTons, distanceKm, vehicleType) {
-  const factor = GLEC_FACTORS[vehicleType] ?? 0.08;
+  const factor = GLEC_FACTORS[vehicleType];
+  if (factor == null) return null;
   const raw = weightTons * distanceKm * factor;
   return Number(raw.toFixed(1));
 }
 
 export function calculateUncertaintyRange(co2eKg) {
+  if (co2eKg == null) return null;
   return {
     min: Number((co2eKg * 0.88).toFixed(1)),
     max: Number((co2eKg * 1.12).toFixed(1)),
@@ -69,15 +71,31 @@ export function computeScenarioRow(
   currentCo2eKg
 ) {
   const estimatedCo2 = calculateCo2eKg(weightTons, distanceKm, targetVehicle);
-  const baseFactor = COST_MULTIPLIER_VS_HEAVY_TRUCK[currentVehicle] || 1;
-  const targetFactor = COST_MULTIPLIER_VS_HEAVY_TRUCK[targetVehicle] || 1;
-  const estimatedCost = Math.round(((baseCostInr / baseFactor) * targetFactor) / 50) * 50;
+  if (estimatedCo2 == null || currentCo2eKg == null) {
+    return {
+      vehicle: targetVehicle,
+      estimatedCo2: null,
+      estimatedCost: null,
+      co2Diff: null,
+      co2Saved: null,
+      costDiff: null,
+      inrSavedPerKg: null,
+    };
+  }
+  const baseFactor = COST_MULTIPLIER_VS_HEAVY_TRUCK[currentVehicle];
+  const targetFactor = COST_MULTIPLIER_VS_HEAVY_TRUCK[targetVehicle];
+  const estimatedCost =
+    baseFactor != null && targetFactor != null
+      ? Math.round(((baseCostInr / baseFactor) * targetFactor) / 50) * 50
+      : null;
 
   const co2Diff = Number((estimatedCo2 - currentCo2eKg).toFixed(1));
-  const costDiff = estimatedCost - baseCostInr;
+  const costDiff = estimatedCost == null ? null : estimatedCost - baseCostInr;
   const co2Saved = Number((currentCo2eKg - estimatedCo2).toFixed(1));
   const inrSavedPerKg =
-    co2Saved > 0 && costDiff < 0 ? Math.round(Math.abs(costDiff) / co2Saved) : null;
+    co2Saved > 0 && costDiff != null && costDiff < 0
+      ? Math.round(Math.abs(costDiff) / co2Saved)
+      : null;
 
   return {
     vehicle: targetVehicle,

@@ -1,3 +1,4 @@
+import { apiListDirectory } from '../api.js';
 import { getState, getSuppliers, goBack, navigate, openSupplierProfile } from '../store.js';
 import {
   avatarHtml,
@@ -13,6 +14,7 @@ const HUES = [152, 196, 28, 220, 330, 175];
 
 export function renderDirectoryPage(container) {
   const { isAuthenticated } = getState();
+  let remoteSuppliers = [];
   let search = '';
   let sortBy = 'indicator';
   let industryFilter = 'All Industries';
@@ -22,7 +24,7 @@ export function renderDirectoryPage(container) {
   let locationFilter = '';
 
   function filterSuppliers() {
-    const suppliers = getSuppliers();
+    const suppliers = remoteSuppliers.length > 0 ? remoteSuppliers : getSuppliers();
     const q = search.trim().toLowerCase();
     const loc = locationFilter.trim().toLowerCase();
 
@@ -120,7 +122,7 @@ export function renderDirectoryPage(container) {
 
             <label class="grid gap-1.5">
               <span class="text-xs font-semibold opacity-75">City / Location</span>
-              <input id="cb-dir-loc" type="text" value="${esc(locationFilter)}" placeholder="e.g., Mumbai, Pune" class="${inputCls}"/>
+              <input id="cb-dir-loc" type="text" value="${esc(locationFilter)}" placeholder="Enter city or location" class="${inputCls}"/>
             </label>
           </div>
 
@@ -183,7 +185,7 @@ export function renderDirectoryPage(container) {
       } else {
         gridWrap.innerHTML = `
           <div class="${cardCls} p-10 text-center flex flex-col items-center gap-3">
-            <h3 class="text-[16px] font-semibold">No suppliers match these filters</h3>
+            <h3 class="text-[16px] font-semibold">${getSuppliers().length ? 'No suppliers match these filters' : 'No suppliers yet.'}</h3>
             <p class="text-[13px] opacity-75">Adjust industry, score range, or location criteria to view suppliers.</p>
             <button type="button" id="cb-dir-empty-reset" class="${btnCls}">Reset Filters</button>
           </div>
@@ -221,6 +223,25 @@ export function renderDirectoryPage(container) {
     targetEl.querySelector('#cb-dir-reset')?.addEventListener('click', resetFilters);
 
     renderGrid();
+    apiListDirectory()
+      .then((res) => {
+        if (Array.isArray(res?.companies) && res.companies.length > 0) {
+          remoteSuppliers = res.companies.map((c) => ({
+            id: c.id,
+            name: c.name,
+            industry: c.industry || 'General Freight',
+            location: c.location || '—',
+            score: Math.min(100, Math.max(0, Math.round(100 - (c.intensityKgPerTon || 0) / 10))),
+            verificationStatus: c.aiVerifiedPct > 0 ? 'Verified' : 'Self-reported',
+            aiExtractedPct: c.aiVerifiedPct || 0,
+            lastVerifiedAt: '',
+          }));
+          if (targetEl.isConnected) renderGrid();
+        }
+      })
+      .catch(() => {
+        // Keep empty state when backend is unreachable
+      });
   }
 
   if (isAuthenticated) {

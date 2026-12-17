@@ -39,7 +39,7 @@ export function renderRegisterPage(container) {
             <form id="ct-reg-form" class="flex flex-col gap-4">
               <label class="flex flex-col gap-1.5">
                 <span class="font-label text-label-md text-on-surface">Email</span>
-                <input type="email" name="email" value="${pendingEmail ? pendingEmail.replace(/"/g, '&quot;') : ''}" placeholder="ops@rawfurniture.in" required class="w-full rounded border border-outline bg-surface px-3.5 py-2 text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none"/>
+                <input type="email" name="email" value="${pendingEmail ? pendingEmail.replace(/"/g, '&quot;') : ''}" placeholder="name@company.com" required class="w-full rounded border border-outline bg-surface px-3.5 py-2 text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none"/>
               </label>
 
               <label class="flex flex-col gap-1.5">
@@ -98,6 +98,6 @@ export function renderRegisterPage(container) {
       return;
     }
     errEl.classList.add('hidden');
-    startRegister(email);
+    startRegister(email, password);
   });
 }

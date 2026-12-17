@@ -48,16 +48,15 @@ export function renderShipmentsListPage(container) {
       });
 
       function getFiltered() {
-        const cutoff =
-          dateRange === '30d'
-            ? '2026-11-15'
-            : dateRange === '90d'
-            ? '2026-09-15'
-            : '2026-01-01';
+        const cutoff = new Date();
+        if (dateRange === '30d') cutoff.setDate(cutoff.getDate() - 30);
+        else if (dateRange === '90d') cutoff.setDate(cutoff.getDate() - 90);
+        else cutoff.setTime(0);
+        const cutoffDate = cutoff.toISOString().slice(0, 10);
         const q = query.trim().toLowerCase();
 
         return shipments.filter((s) => {
-          const matchDate = s.date >= cutoff;
+          const matchDate = dateRange === 'ytd' || s.date >= cutoffDate;
           const matchMode = filterMode === 'all' || s.vehicleType === filterMode;
           const matchSource = filterSource === 'all' || s.dataSource === filterSource;
           const matchQ =
@@ -108,7 +107,7 @@ export function renderShipmentsListPage(container) {
                 GLEC_v3 Audit Equation
               </h3>
               <div class="cb-well rounded-[14px] p-3.5 font-mono text-xs leading-relaxed">
-                ${s.weightTons.toFixed(1)} tons × ${s.distanceKm} km × ${GLEC_FACTORS[s.vehicleType]} kg/t-km =
+                ${s.weightTons.toFixed(1)} tons × ${s.distanceKm} km × ${GLEC_FACTORS[s.vehicleType] ?? ''} kg/t-km =
                 <strong>${s.co2eKg.toFixed(1)} kg CO₂e</strong>
               </div>
               <dl class="mt-3 grid gap-1.5 text-[13px]">
@@ -233,7 +232,7 @@ export function renderShipmentsListPage(container) {
         });
 
         datesEl.innerHTML = [
-          ['ytd', 'All 2026'],
+          ['ytd', 'All dates'],
           ['90d', 'Last 90d'],
           ['30d', 'Last 30d'],
         ]
@@ -274,7 +273,7 @@ export function renderShipmentsListPage(container) {
             val: totalCo2e,
             decimals: 1,
             suffix: ' kg',
-            text: `${totalCo2e.toFixed(1)} kg`,
+            text: filtered.length ? `${totalCo2e.toFixed(1)} kg` : '',
             meta: `${filtered.length} matching shipments`,
           },
           {
@@ -282,7 +281,7 @@ export function renderShipmentsListPage(container) {
             val: totalTons,
             decimals: 1,
             suffix: ' t',
-            text: `${totalTons.toFixed(1)} t`,
+            text: filtered.length ? `${totalTons.toFixed(1)} t` : '',
             meta: 'Activity-based GLEC_v3',
           },
           {
@@ -290,7 +289,7 @@ export function renderShipmentsListPage(container) {
             val: aiShare,
             decimals: 0,
             suffix: '%',
-            text: `${aiShare}%`,
+            text: filtered.length ? `${aiShare}%` : '',
             meta: 'Backed by invoice uploads',
           },
           {
@@ -298,7 +297,7 @@ export function renderShipmentsListPage(container) {
             val: verifiedCount,
             decimals: 0,
             suffix: '',
-            text: `${verifiedCount}`,
+            text: filtered.length ? `${verifiedCount}` : '',
             meta: 'Cross-checked receipts',
           },
         ];
@@ -383,7 +382,7 @@ export function renderShipmentsListPage(container) {
           tableCardEl.innerHTML = `
             <div class="cb-muted grid place-items-center gap-2 px-4 py-14 text-center">
               ${icon('packageCheck', 28)}
-              <b class="font-semibold text-[var(--cb-text)]">No matching shipments</b>
+              <b class="font-semibold text-[var(--cb-text)]">${shipments.length ? 'No matching shipments' : 'No shipments yet.'}</b>
               <span class="text-xs">Try clearing filters or log a new freight invoice.</span>
               <button type="button" id="cb-ledger-reset" class="cb-btn cb-btn-sm mt-2">Reset Filters</button>
             </div>

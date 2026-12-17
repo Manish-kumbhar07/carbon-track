@@ -1,4 +1,4 @@
-import { getState, login, navigate, openVerification } from './store.js';
+import { getState, navigate, openVerification } from './store.js';
 
 export function esc(val) {
   return String(val ?? '')
@@ -142,24 +142,25 @@ export function uid(prefix = 'ct') {
 
 export function miniSparkHtml(values) {
   const gid = uid('spk');
-  const safe = values.length >= 2 ? values : [10, 20, 15, 25];
-  const lo = Math.min(...safe) * 0.85;
+  const safe = values.filter(Number.isFinite);
+  const lo = Math.min(...safe);
   const hi = Math.max(...safe, lo + 1);
   const xy = safe.map((v, i) => [
     4 + i * (76 / (safe.length - 1)),
     34 - ((v - lo) / (hi - lo)) * 28,
   ]);
   const line = xy.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
-  const end = xy[xy.length - 1] || [80, 20];
-  return `<svg viewBox="0 0 84 40" class="h-10 w-[84px] overflow-visible"><defs><linearGradient id="${gid}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:var(--cb-c1);stop-opacity:0.28"/><stop offset="1" style="stop-color:var(--cb-c1);stop-opacity:0"/></linearGradient></defs><path d="${line} L80 40 L4 40 Z" fill="url(#${gid})"/><path d="${line}" fill="none" stroke="var(--cb-c1)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${end[0]}" cy="${end[1]}" r="3.2" fill="var(--cb-surface)" stroke="var(--cb-c1)" stroke-width="2.2"/></svg>`;
+  const end = xy[xy.length - 1];
+  return `<svg viewBox="0 0 84 40" class="h-10 w-[84px] overflow-visible"><defs><linearGradient id="${gid}" x1="0" x2="0" y1="0" y2="1"><stop offset="0" style="stop-color:var(--cb-c1);stop-opacity:0.28"/><stop offset="1" style="stop-color:var(--cb-c1);stop-opacity:0"/></linearGradient></defs>${line ? `<path d="${line} L80 40 L4 40 Z" fill="url(#${gid})"/><path d="${line}" fill="none" stroke="var(--cb-c1)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>` : ''}${end ? `<circle cx="${end[0]}" cy="${end[1]}" r="3.2" fill="var(--cb-surface)" stroke="var(--cb-c1)" stroke-width="2.2"/>` : ''}</svg>`;
 }
 
 export function miniRingHtml(share) {
-  const clamped = Math.max(0, Math.min(1, share));
+  const hasShare = Number.isFinite(share);
+  const clamped = hasShare ? Math.max(0, Math.min(1, share)) : 0;
   const r = 17;
   const c = 2 * Math.PI * r;
   const offset = c * (1 - clamped);
-  return `<span class="relative h-[46px] w-[46px] inline-block"><svg viewBox="0 0 44 44" class="h-full w-full -rotate-90"><circle cx="22" cy="22" r="${r}" fill="none" stroke-width="5" stroke="var(--cb-well)"/><circle cx="22" cy="22" r="${r}" fill="none" stroke-width="5" stroke="var(--cb-c3)" stroke-linecap="round" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}"/></svg><b class="absolute inset-0 grid place-items-center text-[11px] font-semibold" data-count="${Math.round(clamped * 100)}" data-suffix="%">${Math.round(clamped * 100)}%</b></span>`;
+  return `<span class="relative h-[46px] w-[46px] inline-block"><svg viewBox="0 0 44 44" class="h-full w-full -rotate-90"><circle cx="22" cy="22" r="${r}" fill="none" stroke-width="5" stroke="var(--cb-well)"/>${hasShare ? `<circle cx="22" cy="22" r="${r}" fill="none" stroke-width="5" stroke="var(--cb-c3)" stroke-linecap="round" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}"/>` : ''}</svg><b class="absolute inset-0 grid place-items-center text-[11px] font-semibold">${hasShare ? `${Math.round(clamped * 100)}%` : ''}</b></span>`;
 }
 
 export function equaliserHtml(values) {
@@ -188,7 +189,8 @@ const TICK_LINES = Array.from({ length: GAUGE_TICKS }, (_, i) => {
 
 export function gaugeHtml(score, deltaPoints) {
   const gid = uid('gauge');
-  const pct = Math.max(0, Math.min(100, score)) / 100;
+  const hasScore = Number.isFinite(score);
+  const pct = hasScore ? Math.max(0, Math.min(100, score)) / 100 : 0;
   const arcLen = Math.PI * 90;
   const dashOffset = arcLen * (1 - pct);
   const lit = Math.round(pct * (GAUGE_TICKS - 1));
@@ -197,7 +199,7 @@ export function gaugeHtml(score, deltaPoints) {
 
   return `
     <div class="relative mx-auto mt-0.5 w-full max-w-[280px]">
-      <svg viewBox="0 0 240 136" class="block h-auto w-full overflow-visible" role="img" aria-label="Sustainability score ${score} of 100">
+      <svg viewBox="0 0 240 136" class="block h-auto w-full overflow-visible" role="img" aria-label="${hasScore ? `Sustainability score ${score} of 100` : 'Sustainability score unavailable'}">
         <defs>
           <linearGradient id="${gid}" x1="0" x2="1" y1="0" y2="0">
             <stop offset="0" style="stop-color:var(--cb-c2)"/>
@@ -210,14 +212,12 @@ export function gaugeHtml(score, deltaPoints) {
             `<line x1="${t.x1}" y1="${t.y1}" x2="${t.x2}" y2="${t.y2}" stroke="var(--cb-primary)" stroke-width="2" stroke-linecap="round" style="opacity:${i <= lit ? 0.85 : 0.14}"/>`
         ).join('')}</g>
         <path d="${GAUGE_ARC}" fill="none" stroke="var(--cb-well)" stroke-width="16" stroke-linecap="round"/>
-        <path d="${GAUGE_ARC}" fill="none" stroke="url(#${gid})" stroke-width="16" stroke-linecap="round" stroke-dasharray="${arcLen.toFixed(2)}" stroke-dashoffset="${dashOffset.toFixed(2)}"/>
-        <circle r="10" cx="${kx}" cy="${ky}" fill="var(--cb-surface)" stroke="var(--cb-primary)" stroke-width="3"/>
-        <circle r="4" cx="${kx}" cy="${ky}" fill="var(--cb-primary)"/>
+        ${hasScore ? `<path d="${GAUGE_ARC}" fill="none" stroke="url(#${gid})" stroke-width="16" stroke-linecap="round" stroke-dasharray="${arcLen.toFixed(2)}" stroke-dashoffset="${dashOffset.toFixed(2)}"/><circle r="10" cx="${kx}" cy="${ky}" fill="var(--cb-surface)" stroke="var(--cb-primary)" stroke-width="3"/><circle r="4" cx="${kx}" cy="${ky}" fill="var(--cb-primary)"/>` : ''}
       </svg>
       <div class="absolute inset-x-0 bottom-0 grid justify-items-center gap-0.5">
         <p class="flex items-center gap-1.5">
-          <b class="text-[34px] font-semibold leading-none tracking-[-0.035em]" data-count="${score}" data-decimals="0">${score}</b>
-          <span class="cb-delta ${deltaPoints < 0 ? 'is-down' : ''}">${icon('arrowUp', 12, '', 2.4)}${deltaPoints >= 0 ? '+' : '−'}${Math.abs(deltaPoints)}</span>
+          <b class="text-[34px] font-semibold leading-none tracking-[-0.035em]">${hasScore ? score : ''}</b>
+          ${hasScore && Number.isFinite(deltaPoints) ? `<span class="cb-delta ${deltaPoints < 0 ? 'is-down' : ''}">${icon('arrowUp', 12, '', 2.4)}${deltaPoints >= 0 ? '+' : '−'}${Math.abs(deltaPoints)}</span>` : ''}
         </p>
         <small class="cb-faint text-xs">of 100 peer-relative</small>
       </div>
@@ -456,7 +456,7 @@ export function renderSiteFooterHtml() {
         </div>
 
         <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p class="font-body text-body-sm text-on-surface-variant">© 2026 CarbonTrack. Traceable SME supply chain carbon reporting.</p>
+          <p class="font-body text-body-sm text-on-surface-variant">© ${new Date().getFullYear()} CarbonTrack. Traceable SME supply chain carbon reporting.</p>
           <div class="flex items-center gap-6 font-body text-body-sm text-on-surface-variant">
             <span>Not a third-party certification audit</span>
             <span aria-hidden="true">·</span>
@@ -492,7 +492,7 @@ export function bindSiteFooter(root) {
   });
   root.querySelector('[data-foot-dash]')?.addEventListener('click', () => {
     if (st.isAuthenticated) navigate('dashboard');
-    else login('ops@rawfurniture.in');
+    else navigate('register');
   });
   root.querySelectorAll('[data-foot-nav]').forEach((btn) => {
     btn.addEventListener('click', () => navigate(btn.dataset.footNav));

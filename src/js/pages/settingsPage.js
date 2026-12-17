@@ -46,7 +46,7 @@ export function renderSettingsPage(container) {
   const orgInit = getState().organization;
 
   let saved = {
-    ownerName: orgInit.ownerName || 'Aarav Mehta',
+    ownerName: orgInit.ownerName,
     email: orgInit.email,
     companyName: orgInit.companyName,
     industry: orgInit.industry,
@@ -56,29 +56,7 @@ export function renderSettingsPage(container) {
   let draft = structuredClone(saved);
   let errs = {};
 
-  let mates = [
-    {
-      name: orgInit.ownerName || 'Aarav Mehta',
-      email: orgInit.email,
-      role: 'Owner',
-      hue: 152,
-      pending: false,
-    },
-    {
-      name: 'Riya Kulkarni',
-      email: 'riya@rawfurniture.in',
-      role: 'Logistics Manager',
-      hue: 196,
-      pending: false,
-    },
-    {
-      name: 'Vikram Desai',
-      email: 'vikram@rawfurniture.in',
-      role: 'Procurement Analyst',
-      hue: 34,
-      pending: false,
-    },
-  ];
+  let mates = [];
   let inviteEmail = '';
   let inviteRole = 'Logistics Manager';
   let invErr = null;
@@ -198,7 +176,7 @@ export function renderSettingsPage(container) {
               </header>
 
               <div class="flex items-center gap-3.5">
-                <div id="cb-set-av-wrap">${avatarHtml(initialsOf(draft.ownerName) || 'AM', 152, 56)}</div>
+                <div id="cb-set-av-wrap">${avatarHtml(initialsOf(draft.ownerName), 152, 56)}</div>
                 <span class="grid min-w-0">
                   <b id="cb-set-name-preview" class="truncate text-[16px] font-semibold">${esc(draft.ownerName)}</b>
                   <small class="cb-faint text-[12.5px]">Owner · ${esc(saved.companyName)}</small>
@@ -248,7 +226,7 @@ export function renderSettingsPage(container) {
             const prev = panelEl.querySelector('#cb-set-name-preview');
             const avWrap = panelEl.querySelector('#cb-set-av-wrap');
             if (prev) prev.textContent = draft.ownerName;
-            if (avWrap) avWrap.innerHTML = avatarHtml(initialsOf(draft.ownerName) || 'AM', 152, 56);
+            if (avWrap) avWrap.innerHTML = avatarHtml(initialsOf(draft.ownerName), 152, 56);
             syncDirtyBar();
           });
           panelEl.querySelector('#cb-set-email')?.addEventListener('input', (e) => {
@@ -273,6 +251,7 @@ export function renderSettingsPage(container) {
                 <label class="grid gap-1.5">
                   <span class="cb-muted text-[12.5px] font-semibold">Industry Cohort</span>
                   <select id="cb-set-ind" class="cb-input">
+                    <option value="" ${draft.industry ? '' : 'selected'} disabled>Select industry</option>
                     ${['Furniture & Wood', 'Textile', 'Automotive Components', 'Steel', 'Logistics']
                       .map((opt) => `<option value="${esc(opt)}" ${draft.industry === opt ? 'selected' : ''}>${esc(opt)}</option>`)
                       .join('')}
@@ -337,7 +316,7 @@ export function renderSettingsPage(container) {
             <section class="cb-pane cb-land grid gap-4 p-5 sm:p-6" style="--cb-i:0">
               <header>
                 <h2 class="text-[17px] font-semibold">Workspace Team</h2>
-                <p class="cb-faint mt-0.5 text-[13px]">${mates.length} of 10 compliance seats active.</p>
+                <p class="cb-faint mt-0.5 text-[13px]">${mates.length} team members</p>
               </header>
 
               <form id="cb-team-invite-form" novalidate class="grid gap-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,190px)_auto] sm:items-start">
@@ -356,9 +335,10 @@ export function renderSettingsPage(container) {
               </form>
 
               <ul class="m-0 grid list-none p-0 divide-y divide-[var(--cb-line)]">
-                ${mates
+                ${mates.length
+                  ? mates
                   .map(
-                    (m, idx) => `
+                    (m) => `
                   <li class="flex flex-wrap items-center gap-3 py-3">
                     ${
                       m.pending
@@ -368,12 +348,12 @@ export function renderSettingsPage(container) {
                     <span class="grid min-w-0 flex-1 basis-[180px]">
                       <b class="truncate font-semibold">
                         ${esc(m.name)}
-                        ${idx === 0 ? '<span class="cb-well ml-2 rounded-full px-2 py-0.5 text-[11px]">You</span>' : ''}
+                        ${!m.pending && m.role === 'Owner' ? '<span class="cb-well ml-2 rounded-full px-2 py-0.5 text-[11px]">You</span>' : ''}
                       </b>
                       <small class="cb-faint truncate text-xs">${m.pending ? `Invite pending · ${esc(m.email)}` : esc(m.email)}</small>
                     </span>
                     ${
-                      idx === 0
+                      !m.pending && m.role === 'Owner'
                         ? '<span class="cb-muted text-xs font-semibold">Owner</span>'
                         : `
                         <div class="flex items-center gap-2">
@@ -385,7 +365,8 @@ export function renderSettingsPage(container) {
                   </li>
                 `
                   )
-                  .join('')}
+                  .join('')
+                  : '<li class="cb-faint py-3 text-[13px]">No team members yet.</li>'}
               </ul>
             </section>
           `;
@@ -454,7 +435,7 @@ export function renderSettingsPage(container) {
         }
         saved = structuredClone({
           ...draft,
-          ownerName: draft.ownerName.trim() || saved.ownerName,
+          ownerName: draft.ownerName.trim(),
           email: draft.email.trim(),
           companyName: draft.companyName.trim(),
         });

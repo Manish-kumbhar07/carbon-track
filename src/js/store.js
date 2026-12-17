@@ -1,12 +1,63 @@
 import {
-  DEFAULT_ORGANIZATION,
-  SEED_SHIPMENTS,
-  SEED_SUPPLIERS,
-  SEED_VERIFIED_REPORTS,
-} from './seedData.js';
+  apiCreateShipment,
+  apiListShipments,
+  apiLogin,
+  apiMe,
+  apiRegister,
+  getToken,
+  setToken,
+} from './api.js';
 import { computeSha256Hex } from './emissions.js';
 
-const STORAGE_KEY = 'carbontrack_state_v1';
+let pendingPassword = '';
+
+function mapUiModeToApi(mode) {
+  if (mode === 'Truck' || mode === 'Road') return 'Road';
+  if (mode === 'Train' || mode === 'Rail') return 'Rail';
+  if (mode === 'Ship' || mode === 'Sea') return 'Sea';
+  if (mode === 'Plane' || mode === 'Air') return 'Air';
+  return mode || 'Road';
+}
+
+function mapApiModeToUi(mode) {
+  if (mode === 'Road' || mode === 'Truck') return 'Truck';
+  if (mode === 'Rail' || mode === 'Train') return 'Train';
+  if (mode === 'Sea' || mode === 'Ship') return 'Ship';
+  if (mode === 'Air' || mode === 'Plane') return 'Plane';
+  return mode || 'Truck';
+}
+
+function mapApiShipmentToUi(s) {
+  const uiMode = mapApiModeToUi(s.mode);
+  return {
+    id: s.id,
+    supplier: s.supplierName,
+    supplierName: s.supplierName,
+    distanceKm: Number(s.distanceKm || 0),
+    weightTons: Number(s.weightTons || 0),
+    costInr: Number(s.costInr || 0),
+    mode: s.mode,
+    transportMode: uiMode,
+    vehicle: s.vehicle,
+    vehicleType: s.vehicle,
+    co2eKg: Number(s.co2eKg || 0),
+    uncertainty: Number(s.uncertainty || 12),
+    factorVersion: s.factorVersion || 'GLEC_v3',
+    dataSource: s.dataSource === 'AI_EXTRACTED' ? 'AI-Extracted' : 'Manual',
+    verification: s.dataSource === 'AI_EXTRACTED' ? 'Verified' : 'Self-reported',
+    documentId: s.documentId,
+    date: s.date || '',
+  };
+}
+
+const STORAGE_KEY = 'carbontrack_state_v2';
+const DEFAULT_ORGANIZATION = {
+  email: '',
+  companyName: '',
+  industry: '',
+  location: '',
+  ownerName: '',
+};
 
 const VALID_ROUTES = [
   'landing',
@@ -33,16 +84,10 @@ function loadInitialPersisted() {
         return {
           isAuthenticated: Boolean(parsed.isAuthenticated),
           pendingEmail: parsed.pendingEmail || '',
-          organization: {
-            ownerName: 'Aarav Mehta',
-            ...parsed.organization,
-          },
+          organization: { ...DEFAULT_ORGANIZATION, ...parsed.organization },
           shipments: parsed.shipments,
           savedScenarios: Array.isArray(parsed.savedScenarios) ? parsed.savedScenarios : [],
-          verifiedReports:
-            Array.isArray(parsed.verifiedReports) && parsed.verifiedReports.length > 0
-              ? parsed.verifiedReports
-              : SEED_VERIFIED_REPORTS,
+          verifiedReports: Array.isArray(parsed.verifiedReports) ? parsed.verifiedReports : [],
           corbelTheme: parsed.corbelTheme === 'dark' ? 'dark' : 'light',
           corbelPalette:
             parsed.corbelPalette === 'mono' ||
@@ -55,15 +100,15 @@ function loadInitialPersisted() {
       }
     }
   } catch {
-    // Fallback to seed data
+    // Use an empty workspace when persisted data cannot be read.
   }
   return {
     isAuthenticated: false,
     pendingEmail: '',
     organization: { ...DEFAULT_ORGANIZATION },
-    shipments: [...SEED_SHIPMENTS],
+    shipments: [],
     savedScenarios: [],
-    verifiedReports: [...SEED_VERIFIED_REPORTS],
+    verifiedReports: [],
     corbelTheme: 'light',
     corbelPalette: 'sage',
   };
@@ -79,9 +124,9 @@ const persisted = loadInitialPersisted();
 const state = {
   ...persisted,
   route: getRouteFromHash(),
-  selectedShipmentId: persisted.shipments[0]?.id || 'SHP-2026-1042',
-  selectedSupplierId: SEED_SUPPLIERS[0].id,
-  activeVerifyHash: SEED_VERIFIED_REPORTS[0].hash,
+  selectedShipmentId: persisted.shipments[0]?.id || '',
+  selectedSupplierId: '',
+  activeVerifyHash: persisted.verifiedReports[0]?.hash || '',
   toasts: [],
 };
 
@@ -139,16 +184,7 @@ export function getState() {
 }
 
 export function getSuppliers() {
-  return SEED_SUPPLIERS.map((s, idx) =>
-    idx === 0
-      ? {
-          ...s,
-          name: state.organization.companyName,
-          industry: state.organization.industry,
-          location: state.organization.location,
-        }
-      : s
-  );
+  return [];
 }
 
 export function subscribeRoute(fn) {
@@ -204,30 +240,76 @@ export function goBack(fallbackRoute) {
   navigate(target || defaultRoute, { isBack: true });
 }
 
-export function login(email) {
-  const cleanEmail = (email || '').trim() || DEFAULT_ORGANIZATION.email;
-  state.isAuthenticated = true;
-  state.organization = { ...state.organization, email: cleanEmail };
+export async function login(email, password = '') {
+  const cleanEmail = (email || '').trim();
+  if (password) {
+    const res = await apiLogin({ email: cleanEmail, password });
+    state.isAuthenticated = true;
+    state.organization = {
+      ...state.organization,
+      id: res.organization?.id || '',
+      email: res.user?.email || cleanEmail,
+      companyName: res.organization?.name || '',
+      industry: res.organization?.industry || '',
+      location: res.organization?.location || '',
+    };
+    try {
+      const shipRes = await apiListShipments();
+      state.shipments = (shipRes.shipments || []).map(mapApiShipmentToUi);
+      state.selectedShipmentId = state.shipments[0]?.id || '';
+    } catch {
+      state.shipments = [];
+    }
+  } else {
+    state.isAuthenticated = true;
+    state.organization = { ...state.organization, email: cleanEmail };
+  }
   routeHistory.length = 0;
   persist();
   navigate('dashboard', { isBack: true });
 }
 
-export function startRegister(email) {
+export function startRegister(email, password = '') {
   state.pendingEmail = (email || '').trim();
+  if (password) pendingPassword = password;
   persist();
-  navigate('onboarding');
+  navigate(password ? 'onboarding' : 'register');
 }
 
-export function completeOnboarding(org) {
+export async function completeOnboarding(org) {
+  const email = state.pendingEmail || state.organization.email;
+  const companyName = (org.companyName || '').trim();
+  const industry = org.industry || '';
+  const location = (org.location || '').trim();
+
+  if (pendingPassword) {
+    const res = await apiRegister({
+      email,
+      password: pendingPassword,
+      companyName,
+      industry,
+      location,
+    });
+    pendingPassword = '';
+    state.organization = {
+      ...state.organization,
+      id: res.organization?.id || '',
+      email: res.user?.email || email,
+      companyName: res.organization?.name || companyName,
+      industry: res.organization?.industry || industry,
+      location: res.organization?.location || location,
+    };
+  } else {
+    state.organization = {
+      ...state.organization,
+      email,
+      companyName,
+      industry,
+      location,
+    };
+  }
+
   state.isAuthenticated = true;
-  state.organization = {
-    ...state.organization,
-    email: state.pendingEmail || state.organization.email || DEFAULT_ORGANIZATION.email,
-    companyName: (org.companyName || '').trim() || DEFAULT_ORGANIZATION.companyName,
-    industry: org.industry || DEFAULT_ORGANIZATION.industry,
-    location: (org.location || '').trim() || DEFAULT_ORGANIZATION.location,
-  };
   state.pendingEmail = '';
   routeHistory.length = 0;
   persist();
@@ -236,18 +318,67 @@ export function completeOnboarding(org) {
 
 export function logout() {
   state.isAuthenticated = false;
+  setToken('');
+  pendingPassword = '';
   routeHistory.length = 0;
   persist();
   navigate('landing', { isBack: true });
 }
 
-export function addShipment(shipment) {
-  const nextNum = 1043 + state.shipments.length;
-  const newShipment = { ...shipment, id: `SHP-2026-${nextNum}` };
+export async function refreshShipmentsFromApi() {
+  if (!getToken()) return state.shipments;
+  const shipRes = await apiListShipments();
+  state.shipments = (shipRes.shipments || []).map(mapApiShipmentToUi);
+  state.selectedShipmentId = state.shipments[0]?.id || '';
+  persist();
+  return state.shipments;
+}
+
+export async function addShipment(shipment) {
+  if (getToken()) {
+    const res = await apiCreateShipment({
+      supplierName: shipment.supplier || shipment.supplierName,
+      distanceKm: shipment.distanceKm,
+      weightTons: shipment.weightTons,
+      mode: mapUiModeToApi(shipment.transportMode || shipment.mode),
+      vehicle: shipment.vehicleType || shipment.vehicle,
+      dataSource: shipment.dataSource === 'AI-Extracted' ? 'AI_EXTRACTED' : 'MANUAL',
+      documentId: shipment.documentId || null,
+      date: shipment.date,
+    });
+    const created = mapApiShipmentToUi(res.shipment);
+    state.shipments = [created, ...state.shipments];
+    state.selectedShipmentId = created.id;
+    persist();
+    return created;
+  }
+
+  const newShipment = { ...shipment, id: `SHP-${Date.now()}` };
   state.shipments = [newShipment, ...state.shipments];
   state.selectedShipmentId = newShipment.id;
   persist();
   return newShipment;
+}
+
+// Hydrate session if a valid JWT exists in localStorage
+if (getToken()) {
+  apiMe()
+    .then(async (res) => {
+      state.isAuthenticated = true;
+      state.organization = {
+        ...state.organization,
+        id: res.organization?.id || '',
+        email: res.user?.email || state.organization.email,
+        companyName: res.organization?.name || state.organization.companyName,
+        industry: res.organization?.industry || state.organization.industry,
+        location: res.organization?.location || state.organization.location,
+      };
+      await refreshShipmentsFromApi();
+      notifyRoute();
+    })
+    .catch(() => {
+      setToken('');
+    });
 }
 
 export function saveScenario(scenario) {
@@ -266,7 +397,7 @@ export async function generateVerifiedReport(periodStart, periodEnd) {
   const included = matching.length > 0 ? matching : state.shipments;
   const totalCo2e = Number(included.reduce((acc, s) => acc + s.co2eKg, 0).toFixed(1));
   const aiCount = included.filter((s) => s.dataSource === 'AI-Extracted').length;
-  const aiPct = included.length > 0 ? Math.round((aiCount / included.length) * 100) : 72;
+  const aiPct = included.length > 0 ? Math.round((aiCount / included.length) * 100) : 0;
   const manualPct = 100 - aiPct;
 
   const payload = JSON.stringify({
@@ -300,9 +431,9 @@ export async function generateVerifiedReport(periodStart, periodEnd) {
     shipmentCount: included.length,
     aiPct,
     manualPct,
-    factorVersion: 'GLEC_v3_2026.1',
+    factorVersion: '',
     uploadDate: nowUtc,
-    shipmentId: included[0]?.id || 'SHP-2026-1042',
+    shipmentId: included[0]?.id || '',
   };
 
   state.verifiedReports = [report, ...state.verifiedReports];

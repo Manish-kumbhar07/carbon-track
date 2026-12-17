@@ -137,7 +137,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <div class="flex items-center gap-3">
           <div class="hidden sm:inline-flex items-center gap-2 px-2.5 py-1 rounded-sm bg-surface-container-low border border-outline-variant">
             <span class="w-2 h-2 rounded-full bg-accent"></span>
-            <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Raw Furniture Manufacture</span>
+            <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm"></span>
           </div>
           <a href="../landing-login/LandingLogin.html" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border border-outline-variant bg-surface text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-md transition-colors duration-state-change">
             <span class="material-symbols-outlined text-[16px]" aria-hidden="true">logout</span>
@@ -166,7 +166,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <div class="flex items-center gap-2 mb-1">
           <span class="font-mono text-mono-sm text-on-surface-variant">LOGISTICS INGESTION</span>
           <span class="font-mono text-mono-sm text-on-surface-variant">·</span>
-          <span class="font-mono text-mono-sm text-primary">OSRM + GLEC_v3</span>
+          <span class="font-mono text-mono-sm text-primary">OSRM</span>
         </div>
         <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Add Shipment</h1>
       </header>
@@ -205,16 +205,16 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 </div>
                 <div>
                   <p class="font-title text-title-md text-on-surface" data-design-text-token="title-md">Upload invoice image or PDF</p>
-                  <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">Loaded: delux_invoice_dec14.pdf (142 KB)</p>
+                  <p class="font-body text-body-sm text-on-surface-variant" data-design-text-token="body-sm">No file selected.</p>
                 </div>
               </div>
-              <span class="font-mono text-mono-sm text-on-success-container bg-success-container px-2.5 py-1 rounded-sm">PARSED 100%</span>
+              <span class="font-mono text-mono-sm text-on-success-container bg-success-container px-2.5 py-1 rounded-sm"></span>
             </div>
 
             <div role="status" class="rounded-md bg-warning-container border border-warning px-4 py-3 flex items-center gap-3">
               <span class="material-symbols-outlined text-on-warning-container text-[20px] shrink-0" aria-hidden="true">warning</span>
               <p class="font-label text-label-md text-on-warning-container" data-design-text-token="label-md">
-                AI extracted this data. Please confirm or edit before saving.
+                Extracted data will appear here after a file is uploaded.
               </p>
             </div>
           </div>
@@ -223,29 +223,29 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <label class="flex flex-col gap-1.5">
                 <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Supplier Name</span>
-                <input type="text" value="Delux Furniture" required class="w-full rounded border border-outline bg-surface px-3.5 py-2 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none">
+                <input type="text" value="" required class="w-full rounded border border-outline bg-surface px-3.5 py-2 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none">
               </label>
 
               <label class="flex flex-col gap-1.5">
                 <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Shipment Date</span>
-                <input type="date" value="2026-12-14" required class="w-full rounded border border-outline bg-surface px-3.5 py-2 text-body-md text-on-surface tabular-nums focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none">
+                <input type="date" value="" required class="w-full rounded border border-outline bg-surface px-3.5 py-2 text-body-md text-on-surface tabular-nums focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none">
               </label>
 
               <label class="flex flex-col gap-1.5">
                 <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Weight (tons)</span>
-                <input id="weight-input" type="number" step="0.1" value="2.0" oninput="updateEstimate()" required class="w-full rounded border border-outline bg-surface px-3.5 py-2 text-body-md text-on-surface tabular-nums focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none">
+                <input id="weight-input" type="number" step="0.1" value="" oninput="updateEstimate()" required class="w-full rounded border border-outline bg-surface px-3.5 py-2 text-body-md text-on-surface tabular-nums focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none">
               </label>
 
               <label class="flex flex-col gap-1.5">
                 <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Cost (₹)</span>
-                <input type="number" value="1500" required class="w-full rounded border border-outline bg-surface px-3.5 py-2 text-body-md text-on-surface tabular-nums focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none">
+                <input type="number" value="" required class="w-full rounded border border-outline bg-surface px-3.5 py-2 text-body-md text-on-surface tabular-nums focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none">
               </label>
             </div>
 
             <div class="flex flex-col gap-2">
               <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Transport Mode</span>
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <button type="button" data-mode="Truck" onclick="selectMode(this, &#39;Heavy Truck&#39;)" class="mode-btn flex items-center justify-center gap-2 px-3 py-2 rounded border-2 border-primary bg-primary-container text-on-primary-container font-label text-label-md cursor-pointer">
+                <button type="button" data-mode="Truck" onclick="selectMode(this, &#39;Heavy Truck&#39;)" class="mode-btn flex items-center justify-center gap-2 px-3 py-2 rounded border border-outline bg-surface text-on-surface-variant hover:bg-surface-container font-label text-label-md cursor-pointer">
                   <span class="material-symbols-outlined text-[18px]" aria-hidden="true">local_shipping</span>
                   <span>Truck</span>
                 </button>
@@ -267,8 +267,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <label class="flex flex-col gap-1.5">
               <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Vehicle Type</span>
               <select id="vehicle-select" onchange="updateEstimate()" class="w-full rounded border border-outline bg-surface px-3.5 py-2 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none">
+                <option value="" selected></option>
                 <option value="Light Truck">Light Truck</option>
-                <option value="Heavy Truck" selected>Heavy Truck</option>
+                <option value="Heavy Truck">Heavy Truck</option>
                 <option value="Rail Freight">Rail Freight</option>
                 <option value="Sea Freight">Sea Freight</option>
                 <option value="Air Freight">Air Freight</option>
@@ -282,27 +283,27 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
               </div>
 
               <div class="relative w-full h-52 rounded border border-outline-variant bg-surface-container overflow-hidden">
-                <svg viewBox="0 0 600 220" class="w-full h-full" role="img" aria-label="OSRM route map from Pickup in Bhiwandi to Delivery in Mumbai">
+                <svg viewBox="0 0 600 220" class="w-full h-full" role="img" aria-label="Route map">
                   <rect width="600" height="220" fill="#F1F5F9"></rect>
                   <path d="M0 60 H600 M0 120 H600 M0 175 H600 M120 0 V220 M280 0 V220 M450 0 V220" stroke="#E2E8F0" stroke-width="1.5"></path>
-                  <path d="M135 155 C210 140, 290 95, 465 65" fill="none" stroke="#14532D" stroke-width="3.5" stroke-dasharray="6 4"></path>
+                  <path d="" fill="none" stroke="#14532D" stroke-width="3.5" stroke-dasharray="6 4"></path>
                   <circle cx="135" cy="155" r="7" fill="#14532D" stroke="#FFFFFF" stroke-width="2.5"></circle>
                   <circle cx="465" cy="65" r="7" fill="#10B981" stroke="#FFFFFF" stroke-width="2.5"></circle>
                 </svg>
                 <div class="absolute bottom-3 left-3 bg-surface border border-outline-variant rounded-sm px-2.5 py-1 shadow-sm flex items-center gap-2">
                   <span class="w-2 h-2 rounded-full bg-primary"></span>
-                  <span class="font-mono text-mono-sm text-on-surface">Pickup: Bhiwandi Hub</span>
+                  <span class="font-mono text-mono-sm text-on-surface">Pickup:</span>
                 </div>
                 <div class="absolute top-3 right-3 bg-surface border border-outline-variant rounded-sm px-2.5 py-1 shadow-sm flex items-center gap-2">
                   <span class="w-2 h-2 rounded-full bg-accent"></span>
-                  <span class="font-mono text-mono-sm text-on-surface">Delivery: Mumbai Warehouse</span>
+                  <span class="font-mono text-mono-sm text-on-surface">Delivery:</span>
                 </div>
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
                 <label class="flex flex-col gap-1.5">
                   <span class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Distance (km)</span>
-                  <input id="distance-input" type="number" value="35" oninput="updateEstimate()" class="w-full rounded border border-outline bg-surface px-3.5 py-2 text-body-md text-on-surface tabular-nums focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none">
+                  <input id="distance-input" type="number" value="" oninput="updateEstimate()" class="w-full rounded border border-outline bg-surface px-3.5 py-2 text-body-md text-on-surface tabular-nums focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none">
                 </label>
                 <div class="rounded bg-warning-container border border-warning px-3.5 py-2 flex items-center gap-2 self-end">
                   <span class="material-symbols-outlined text-on-warning-container text-[18px]" aria-hidden="true">info</span>
@@ -329,8 +330,8 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <div class="p-5 flex flex-col gap-4">
               <div class="p-4 rounded bg-surface-container-low border border-outline-variant flex flex-col gap-1">
                 <span class="font-mono text-mono-sm text-on-surface-variant">COMPUTED CO₂e</span>
-                <p id="estimate-value" class="font-headline text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg">5.6 kg CO₂e</p>
-                <span id="estimate-range" class="font-mono text-mono-sm text-on-surface-variant tabular-nums">Range: 4.9 – 6.3 kg CO₂e</span>
+                <p id="estimate-value" class="font-headline text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg"></p>
+                <span id="estimate-range" class="font-mono text-mono-sm text-on-surface-variant tabular-nums"></span>
               </div>
 
               <div class="divide-y divide-outline-variant text-body-sm text-on-surface-variant">
@@ -391,10 +392,15 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       var w = parseFloat(document.getElementById('weight-input').value) || 0;
       var d = parseFloat(document.getElementById('distance-input').value) || 0;
       var v = document.getElementById('vehicle-select').value;
-      var factors = { 'Light Truck': 0.11, 'Heavy Truck': 0.08, 'Rail Freight': 0.017, 'Sea Freight': 0.011, 'Air Freight': 0.60 };
-      var co2 = (w * d * (factors[v] || 0.08));
+      var factors = {};
+      if (!w || !d || factors[v] == null) {
+        document.getElementById('estimate-value').textContent = '';
+        document.getElementById('estimate-range').textContent = '';
+        return;
+      }
+      var co2 = (w * d * factors[v]);
       document.getElementById('estimate-value').textContent = co2.toFixed(1) + ' kg CO₂e';
-      document.getElementById('estimate-range').textContent = 'Range: ' + (co2 * 0.88).toFixed(1) + ' – ' + (co2 * 1.12).toFixed(1) + ' kg CO₂e';
+      document.getElementById('estimate-range').textContent = '';
     }
   </script>
 

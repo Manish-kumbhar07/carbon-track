@@ -137,7 +137,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
         <div class="flex items-center gap-3">
           <div class="hidden sm:inline-flex items-center gap-2 px-2.5 py-1 rounded-sm bg-surface-container-low border border-outline-variant">
             <span class="w-2 h-2 rounded-full bg-accent"></span>
-            <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm">Raw Furniture Manufacture</span>
+            <span class="font-label text-label-sm text-on-surface" data-design-text-token="label-sm"></span>
           </div>
           <a href="../landing-login/LandingLogin.html" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border border-outline-variant bg-surface text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low font-label text-label-md transition-colors duration-state-change">
             <span class="material-symbols-outlined text-[16px]" aria-hidden="true">logout</span>
@@ -167,7 +167,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
           <div class="flex items-center gap-2 mb-1">
             <span class="font-mono text-mono-sm text-on-surface-variant">FREIGHT LEDGER</span>
             <span class="font-mono text-mono-sm text-on-surface-variant">·</span>
-            <span class="font-mono text-mono-sm text-primary">24 RECORDS</span>
+            <span class="font-mono text-mono-sm text-primary"></span>
           </div>
           <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Shipments</h1>
         </div>
@@ -184,7 +184,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <select class="rounded border border-outline bg-surface px-3 py-2 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none">
               <option>Last 30 days</option>
               <option selected>Last 90 days</option>
-              <option>Year to date (2026)</option>
+              <option>Year to date</option>
             </select>
           </label>
           <label class="flex flex-col gap-1">
@@ -221,64 +221,64 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
                 <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface-variant">Weight</th>
                 <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface-variant">Distance</th>
                 <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface-variant">Mode</th>
-                <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface-variant">CO₂e (±12%)</th>
+                <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface-variant">CO₂e</th>
                 <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface-variant">Data Source</th>
                 <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface-variant">Verification</th>
                 <th scope="col" class="px-4 py-3 font-label text-label-sm text-on-surface-variant text-right">Actions</th>
               </tr>
             </thead>
             <tbody id="shipments-tbody" class="divide-y divide-outline-variant">
-              <tr data-mode="Heavy Truck" data-source="AI-Extracted" class="hover:bg-surface-container-low">
-                <td class="px-4 py-3 font-mono text-mono-sm text-on-surface-variant tabular-nums">14 Dec 2026</td>
-                <td class="px-4 py-3 font-body text-body-md text-on-surface">Delux Furniture</td>
-                <td class="px-4 py-3 font-mono text-mono-sm text-on-surface tabular-nums">2.0 t</td>
-                <td class="px-4 py-3 font-mono text-mono-sm text-on-surface tabular-nums">35 km</td>
-                <td class="px-4 py-3 font-body text-body-md text-on-surface">Heavy Truck</td>
-                <td class="px-4 py-3 font-mono text-mono-md text-on-surface tabular-nums">5.6 kg</td>
-                <td class="px-4 py-3 min-w-[140px]"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">AI-Extracted</span></td>
-                <td class="px-4 py-3"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Verified</span></td>
+              <tr data-id="" data-mode="" data-source="" class="hover:bg-surface-container-low">
+                <td class="px-4 py-3 font-mono text-mono-sm text-on-surface-variant tabular-nums"></td>
+                <td class="px-4 py-3 font-body text-body-md text-on-surface"></td>
+                <td class="px-4 py-3 font-mono text-mono-sm text-on-surface tabular-nums"></td>
+                <td class="px-4 py-3 font-mono text-mono-sm text-on-surface tabular-nums"></td>
+                <td class="px-4 py-3 font-body text-body-md text-on-surface"></td>
+                <td class="px-4 py-3 font-mono text-mono-md text-on-surface tabular-nums"></td>
+                <td class="px-4 py-3 min-w-[140px]"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm"></span></td>
+                <td class="px-4 py-3"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm"></span></td>
                 <td class="px-4 py-3 text-right space-x-3">
                   <a href="../scenario-simulator/ScenarioSimulator.html" class="font-label text-label-md text-primary hover:underline">View</a>
                   <a href="../reports/Reports.html" class="font-label text-label-md text-on-surface-variant hover:text-on-surface">Download PDF</a>
                 </td>
               </tr>
-              <tr data-mode="Rail Freight" data-source="AI-Extracted" class="hover:bg-surface-container-low">
-                <td class="px-4 py-3 font-mono text-mono-sm text-on-surface-variant tabular-nums">12 Dec 2026</td>
-                <td class="px-4 py-3 font-body text-body-md text-on-surface">Konkan Timber Co.</td>
-                <td class="px-4 py-3 font-mono text-mono-sm text-on-surface tabular-nums">4.5 t</td>
-                <td class="px-4 py-3 font-mono text-mono-sm text-on-surface tabular-nums">185 km</td>
-                <td class="px-4 py-3 font-body text-body-md text-on-surface">Rail Freight</td>
-                <td class="px-4 py-3 font-mono text-mono-md text-on-surface tabular-nums">14.2 kg</td>
-                <td class="px-4 py-3 min-w-[140px]"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">AI-Extracted</span></td>
-                <td class="px-4 py-3"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Verified</span></td>
+              <tr data-id="" data-mode="" data-source="" class="hover:bg-surface-container-low">
+                <td class="px-4 py-3 font-mono text-mono-sm text-on-surface-variant tabular-nums"></td>
+                <td class="px-4 py-3 font-body text-body-md text-on-surface"></td>
+                <td class="px-4 py-3 font-mono text-mono-sm text-on-surface tabular-nums"></td>
+                <td class="px-4 py-3 font-mono text-mono-sm text-on-surface tabular-nums"></td>
+                <td class="px-4 py-3 font-body text-body-md text-on-surface"></td>
+                <td class="px-4 py-3 font-mono text-mono-md text-on-surface tabular-nums"></td>
+                <td class="px-4 py-3 min-w-[140px]"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm"></span></td>
+                <td class="px-4 py-3"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm"></span></td>
                 <td class="px-4 py-3 text-right space-x-3">
                   <a href="../scenario-simulator/ScenarioSimulator.html" class="font-label text-label-md text-primary hover:underline">View</a>
                   <a href="../reports/Reports.html" class="font-label text-label-md text-on-surface-variant hover:text-on-surface">Download PDF</a>
                 </td>
               </tr>
-              <tr data-mode="Light Truck" data-source="Manual" class="hover:bg-surface-container-low">
-                <td class="px-4 py-3 font-mono text-mono-sm text-on-surface-variant tabular-nums">09 Dec 2026</td>
-                <td class="px-4 py-3 font-body text-body-md text-on-surface">Western Hardware Ltd.</td>
-                <td class="px-4 py-3 font-mono text-mono-sm text-on-surface tabular-nums">1.2 t</td>
-                <td class="px-4 py-3 font-mono text-mono-sm text-on-surface tabular-nums">64 km</td>
-                <td class="px-4 py-3 font-body text-body-md text-on-surface">Light Truck</td>
-                <td class="px-4 py-3 font-mono text-mono-md text-on-surface tabular-nums">8.4 kg</td>
-                <td class="px-4 py-3 min-w-[140px]"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm">Manual</span></td>
-                <td class="px-4 py-3"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm">Self-reported</span></td>
+              <tr data-id="" data-mode="" data-source="" class="hover:bg-surface-container-low">
+                <td class="px-4 py-3 font-mono text-mono-sm text-on-surface-variant tabular-nums"></td>
+                <td class="px-4 py-3 font-body text-body-md text-on-surface"></td>
+                <td class="px-4 py-3 font-mono text-mono-sm text-on-surface tabular-nums"></td>
+                <td class="px-4 py-3 font-mono text-mono-sm text-on-surface tabular-nums"></td>
+                <td class="px-4 py-3 font-body text-body-md text-on-surface"></td>
+                <td class="px-4 py-3 font-mono text-mono-md text-on-surface tabular-nums"></td>
+                <td class="px-4 py-3 min-w-[140px]"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm"></span></td>
+                <td class="px-4 py-3"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-label text-label-sm"></span></td>
                 <td class="px-4 py-3 text-right space-x-3">
                   <a href="../scenario-simulator/ScenarioSimulator.html" class="font-label text-label-md text-primary hover:underline">View</a>
                   <a href="../reports/Reports.html" class="font-label text-label-md text-on-surface-variant hover:text-on-surface">Download PDF</a>
                 </td>
               </tr>
-              <tr data-mode="Sea Freight" data-source="AI-Extracted" class="hover:bg-surface-container-low">
-                <td class="px-4 py-3 font-mono text-mono-sm text-on-surface-variant tabular-nums">04 Dec 2026</td>
-                <td class="px-4 py-3 font-body text-body-md text-on-surface">Malabar Veneers</td>
-                <td class="px-4 py-3 font-mono text-mono-sm text-on-surface tabular-nums">6.0 t</td>
-                <td class="px-4 py-3 font-mono text-mono-sm text-on-surface tabular-nums">920 km</td>
-                <td class="px-4 py-3 font-body text-body-md text-on-surface">Sea Freight</td>
-                <td class="px-4 py-3 font-mono text-mono-md text-on-surface tabular-nums">60.7 kg</td>
-                <td class="px-4 py-3 min-w-[140px]"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">AI-Extracted</span></td>
-                <td class="px-4 py-3"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Verified</span></td>
+              <tr data-id="" data-mode="" data-source="" class="hover:bg-surface-container-low">
+                <td class="px-4 py-3 font-mono text-mono-sm text-on-surface-variant tabular-nums"></td>
+                <td class="px-4 py-3 font-body text-body-md text-on-surface"></td>
+                <td class="px-4 py-3 font-mono text-mono-sm text-on-surface tabular-nums"></td>
+                <td class="px-4 py-3 font-mono text-mono-sm text-on-surface tabular-nums"></td>
+                <td class="px-4 py-3 font-body text-body-md text-on-surface"></td>
+                <td class="px-4 py-3 font-mono text-mono-md text-on-surface tabular-nums"></td>
+                <td class="px-4 py-3 min-w-[140px]"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm"></span></td>
+                <td class="px-4 py-3"><span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm"></span></td>
                 <td class="px-4 py-3 text-right space-x-3">
                   <a href="../scenario-simulator/ScenarioSimulator.html" class="font-label text-label-md text-primary hover:underline">View</a>
                   <a href="../reports/Reports.html" class="font-label text-label-md text-on-surface-variant hover:text-on-surface">Download PDF</a>
@@ -310,9 +310,10 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       var rows = document.querySelectorAll('#shipments-tbody tr');
       var visible = 0;
       rows.forEach(function (r) {
+        var hasData = r.getAttribute('data-id') !== '';
         var matchMode = mode === 'all' || r.getAttribute('data-mode') === mode;
         var matchSource = source === 'all' || r.getAttribute('data-source') === source;
-        r.hidden = !(matchMode && matchSource);
+        r.hidden = !(hasData && matchMode && matchSource);
         if (!r.hidden) visible++;
       });
       document.getElementById('shipments-table-wrap').hidden = visible === 0;
@@ -325,6 +326,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
       table.hidden = !showEmpty;
       empty.hidden = showEmpty;
     }
+    filterRows();
   </script>
 
 

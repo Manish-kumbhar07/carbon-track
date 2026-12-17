@@ -5,8 +5,8 @@ import { esc, icon } from '../ui.js';
 import { mountWorkspaceShell } from '../workspaceShell.js';
 
 export function renderReportsPage(container) {
-  let startDate = '2026-09-15';
-  let endDate = '2026-12-14';
+  let startDate = '';
+  let endDate = '';
   let copied = false;
   let generating = false;
   let latestHash = getState().verifiedReports[0]?.hash || '';
@@ -19,13 +19,11 @@ export function renderReportsPage(container) {
         const { shipments, verifiedReports } = getState();
         const filtered = shipments.filter((s) => s.date >= startDate && s.date <= endDate);
         const matching = filtered.length > 0 ? filtered : shipments;
-        const isDefault = startDate === '2026-09-15' && endDate === '2026-12-14';
-        const totalCo2e =
-          isDefault && shipments.length === 24
-            ? shipments.reduce((acc, s) => acc + s.co2eKg, 0)
-            : matching.reduce((acc, s) => acc + s.co2eKg, 0);
+        const totalCo2e = matching.length
+          ? matching.reduce((acc, s) => acc + s.co2eKg, 0)
+          : null;
         const aiCount = matching.filter((s) => s.dataSource === 'AI-Extracted').length;
-        const aiPct = matching.length > 0 ? Math.round((aiCount / matching.length) * 100) : 72;
+        const aiPct = matching.length > 0 ? Math.round((aiCount / matching.length) * 100) : null;
         const activeReport =
           verifiedReports.find((r) => r.hash === latestHash) || verifiedReports[0];
         return {
@@ -74,15 +72,15 @@ export function renderReportsPage(container) {
       function renderCards() {
         const { organization } = getState();
         const { matching, totalCo2e, aiPct, manualPct, activeReport } = computeReportSummary();
-        const shortHash = activeReport?.shortHash || 'e3b0c44298fc';
+        const shortHash = activeReport?.shortHash || '';
         const verifyUrl = `${window.location.origin}/#/verify?hash=${activeReport?.hash || ''}`;
-        const displayVerifyUrl = `https://verify.carbontrack.io/doc/${shortHash}`;
+        const displayVerifyUrl = activeReport ? verifyUrl : '';
 
         cardsEl.innerHTML = `
           <section class="cb-pane cb-land lg:col-span-7 p-6 flex flex-col gap-4" style="--cb-i:0" aria-label="Report specification">
             <div class="flex items-center justify-between">
               <h2 class="text-[16px] font-semibold">Report Metadata</h2>
-              <span class="font-mono text-xs font-semibold text-[var(--cb-primary-ink)]">GLEC_v3_2026.1</span>
+              <span class="font-mono text-xs font-semibold text-[var(--cb-primary-ink)]">${esc(activeReport?.factorVersion || '')}</span>
             </div>
 
             <dl class="divide-y divide-[var(--cb-line)] text-[13.5px]">
@@ -100,7 +98,7 @@ export function renderReportsPage(container) {
               </div>
               <div class="py-3 flex flex-col sm:flex-row sm:justify-between gap-1">
                 <dt class="cb-muted font-medium">Data Provenance</dt>
-                <dd class="font-mono font-semibold">${aiPct}% AI-Extracted · ${manualPct}% Manual</dd>
+                <dd class="font-mono font-semibold">${aiPct == null ? '' : `${aiPct}% AI-Extracted · ${manualPct}% Manual`}</dd>
               </div>
               <div class="py-3 flex flex-col sm:flex-row sm:justify-between gap-1">
                 <dt class="cb-muted font-medium">Uncertainty Band</dt>
@@ -141,7 +139,7 @@ export function renderReportsPage(container) {
               <div class="grid grid-cols-2 gap-3 rounded-[14px] bg-black/20 p-3.5">
                 <div>
                   <p class="font-mono text-[10px] opacity-70">TOTAL CO₂e</p>
-                  <p class="text-lg font-bold tabular-nums">${totalCo2e.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg</p>
+                  <p class="text-lg font-bold tabular-nums">${totalCo2e == null ? '' : `${totalCo2e.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg`}</p>
                 </div>
                 <div>
                   <p class="font-mono text-[10px] opacity-70">BAND</p>
@@ -150,7 +148,7 @@ export function renderReportsPage(container) {
               </div>
 
               <div class="pt-2 border-t border-white/15 flex items-center justify-between font-mono text-xs">
-                <span class="opacity-85">sha256:${esc(shortHash.slice(0, 10))}...</span>
+                <span class="opacity-85">${shortHash ? `sha256:${esc(shortHash.slice(0, 10))}...` : ''}</span>
                 ${icon('shieldCheck', 18)}
               </div>
             </div>
@@ -188,6 +186,10 @@ export function renderReportsPage(container) {
 
       genBtn?.addEventListener('click', async () => {
         if (generating) return;
+        if (getState().shipments.length === 0) {
+          toast('Add a shipment before generating a report.');
+          return;
+        }
         generating = true;
         genBtn.disabled = true;
         if (genLbl) genLbl.textContent = 'Sealing PDF...';

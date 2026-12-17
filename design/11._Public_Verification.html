@@ -142,9 +142,9 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <div class="w-14 h-14 rounded-full bg-success-container text-on-success-container flex items-center justify-center">
               <span class="material-symbols-outlined text-[32px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">check_circle</span>
             </div>
-            <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Document Verified</h1>
+            <h1 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Document Verification</h1>
             <span class="inline-flex items-center px-3 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-md">
-              Integrity Confirmed — document has not been tampered with
+              No document selected.
             </span>
           </div>
 
@@ -152,7 +152,7 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             <div class="py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <dt class="font-label text-label-md text-on-surface-variant">Document Hash</dt>
               <dd class="flex items-center gap-2">
-                <code id="doc-hash" class="font-mono text-mono-md text-on-surface bg-surface-container-low border border-outline-variant px-2.5 py-1 rounded-sm">e3b0c44298fc1c14...9b72a4f8d1</code>
+                <code id="doc-hash" class="font-mono text-mono-md text-on-surface bg-surface-container-low border border-outline-variant px-2.5 py-1 rounded-sm"></code>
                 <button type="button" onclick="copyHash()" aria-label="Copy SHA-256 hash" class="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-outline bg-surface text-on-surface hover:bg-surface-container font-label text-label-sm cursor-pointer">
                   <span class="material-symbols-outlined text-[14px]" aria-hidden="true">content_copy</span>
                   <span id="hash-copy-label">Copy</span>
@@ -161,19 +161,19 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
             </div>
             <div class="py-3.5 flex flex-col sm:flex-row sm:justify-between gap-1">
               <dt class="font-label text-label-md text-on-surface-variant">Upload Date</dt>
-              <dd class="font-mono text-mono-md text-on-surface tabular-nums">14 Dec 2026, 14:22 UTC</dd>
+              <dd class="font-mono text-mono-md text-on-surface tabular-nums"></dd>
             </div>
             <div class="py-3.5 flex flex-col sm:flex-row sm:justify-between gap-1">
               <dt class="font-label text-label-md text-on-surface-variant">Organization</dt>
-              <dd class="font-body text-body-md text-on-surface">Raw Furniture Manufacture</dd>
+              <dd class="font-body text-body-md text-on-surface"></dd>
             </div>
             <div class="py-3.5 flex flex-col sm:flex-row sm:justify-between gap-1">
               <dt class="font-label text-label-md text-on-surface-variant">Shipment ID</dt>
-              <dd class="font-mono text-mono-md text-on-surface">SHP-2026-1042</dd>
+              <dd class="font-mono text-mono-md text-on-surface"></dd>
             </div>
             <div class="py-3.5 flex flex-col sm:flex-row sm:justify-between gap-1">
               <dt class="font-label text-label-md text-on-surface-variant">Factor Version</dt>
-              <dd class="font-mono text-mono-md text-on-surface">GLEC_v3</dd>
+              <dd class="font-mono text-mono-md text-on-surface"></dd>
             </div>
           </dl>
 
@@ -190,12 +190,14 @@ if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
 
   <script>
     function copyHash() {
-      var hash = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b8559b72a4f8d1';
-      if (navigator.clipboard) {
+      var hash = document.getElementById('doc-hash').textContent.trim();
+      if (hash && navigator.clipboard) {
         navigator.clipboard.writeText(hash).catch(function () {});
       }
-      document.getElementById('hash-copy-label').textContent = 'Copied';
-      setTimeout(function () { document.getElementById('hash-copy-label').textContent = 'Copy'; }, 2000);
+      if (hash) {
+        document.getElementById('hash-copy-label').textContent = 'Copied';
+        setTimeout(function () { document.getElementById('hash-copy-label').textContent = 'Copy'; }, 2000);
+      }
     }
   </script>
 

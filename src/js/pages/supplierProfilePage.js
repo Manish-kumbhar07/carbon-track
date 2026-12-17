@@ -16,17 +16,26 @@ import { mountWorkspaceShell } from '../workspaceShell.js';
 export function renderSupplierProfilePage(container) {
   const { selectedSupplierId, isAuthenticated } = getState();
   const suppliers = getSuppliers();
-  const supplier = suppliers.find((s) => s.id === selectedSupplierId) || suppliers[0];
+  const supplier = suppliers.find((s) => s.id === selectedSupplierId) || suppliers[0] || {
+    name: '',
+    industry: '',
+    location: '',
+    verificationStatus: '',
+    peerCohort: '',
+    score: null,
+    intensitySeries: null,
+    aiExtractedPct: null,
+    verifiedDocsCount: null,
+  };
 
-  const series = [
-    { label: 'Peer Median', value: supplier.intensitySeries.peerMedian, isHighlight: false },
-    { label: 'Oct 2026', value: supplier.intensitySeries.oct, isHighlight: false },
-    { label: 'Nov 2026', value: supplier.intensitySeries.nov, isHighlight: false },
-    { label: 'Dec 2026', value: supplier.intensitySeries.dec, isHighlight: true },
-  ];
-  const maxVal = Math.max(...series.map((s) => s.value), 40);
+  const series = [];
+  const maxVal = 0;
 
   function openRequestSheet() {
+    if (!supplier.name) {
+      toast('Select a supplier before requesting data.');
+      return;
+    }
     let buyerEmail = '';
     let buyerNote = '';
 
@@ -49,7 +58,7 @@ export function renderSupplierProfilePage(container) {
               </label>
               <label class="grid gap-1.5">
                 <span class="cb-muted text-xs font-semibold">Reporting Period / Scope Note</span>
-                <textarea id="cb-req-note" rows="3" placeholder="Requesting Q4 2026 Scope 3 Cat 4/9 freight emissions breakdown..." class="cb-textarea">${esc(buyerNote)}</textarea>
+                <textarea id="cb-req-note" rows="3" placeholder="Request a Scope 3 Cat 4/9 freight emissions breakdown..." class="cb-textarea">${esc(buyerNote)}</textarea>
               </label>
               <div class="flex justify-end gap-2 pt-1">
                 <button type="button" data-req-cancel class="cb-btn">Cancel</button>
@@ -120,14 +129,14 @@ export function renderSupplierProfilePage(container) {
           </div>
 
           <span class="text-xs font-bold shrink-0 self-start md:self-center" style="color:${isAuthenticated ? 'var(--cb-up)' : '#065F46'}">
-            ${supplier.score}/100 Peer-relative
+            ${supplier.score == null ? '' : `${supplier.score}/100 Peer-relative`}
           </span>
         </section>
 
         <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
           <section class="${oceanCls} lg:col-span-4 p-5 flex flex-col justify-between gap-4" style="--cb-i:1">
             <h3 class="text-[15px] font-semibold">Peer Sustainability Score</h3>
-            ${gaugeHtml(supplier.score, 3)}
+            ${gaugeHtml(supplier.score, null)}
             <p class="text-xs opacity-80">Formula: Total CO₂e ÷ Total Tons Shipped, indexed against ${esc(supplier.peerCohort)}.</p>
           </section>
 
@@ -160,15 +169,15 @@ export function renderSupplierProfilePage(container) {
             <section class="${cardCls} p-5 flex items-center justify-between gap-4" style="--cb-i:3">
               <div>
                 <p class="font-mono text-[11px] opacity-65">DATA QUALITY</p>
-                <p class="mt-1 text-[22px] font-bold tabular-nums">${supplier.aiExtractedPct}%</p>
+                <p class="mt-1 text-[22px] font-bold tabular-nums">${supplier.aiExtractedPct == null ? '' : `${supplier.aiExtractedPct}%`}</p>
                 <p class="text-xs opacity-75">AI-extracted invoices</p>
               </div>
-              ${miniRingHtml(supplier.aiExtractedPct / 100)}
+              ${miniRingHtml(supplier.aiExtractedPct == null ? null : supplier.aiExtractedPct / 100)}
             </section>
 
             <section class="${cardCls} p-5 flex flex-col justify-center gap-1" style="--cb-i:4">
               <p class="font-mono text-[11px] opacity-65">VERIFIED LEDGER</p>
-              <p class="text-[22px] font-bold tabular-nums">${supplier.verifiedDocsCount} reports</p>
+              <p class="text-[22px] font-bold tabular-nums">${supplier.verifiedDocsCount == null ? '' : `${supplier.verifiedDocsCount} reports`}</p>
               <p class="text-xs opacity-75">SHA-256 hashes published for buyers</p>
             </section>
           </div>

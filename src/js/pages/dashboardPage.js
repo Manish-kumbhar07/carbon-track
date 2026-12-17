@@ -12,7 +12,6 @@ import {
 } from '../store.js';
 import {
   bindSegmented,
-  deltaHtml,
   equaliserHtml,
   esc,
   gaugeHtml,
@@ -27,14 +26,16 @@ import {
 } from '../ui.js';
 import { mountWorkspaceShell } from '../workspaceShell.js';
 
-const MONTHS = [
-  { key: '2026-07', label: 'Jul', full: 'Jul 2026' },
-  { key: '2026-08', label: 'Aug', full: 'Aug 2026' },
-  { key: '2026-09', label: 'Sep', full: 'Sep 2026' },
-  { key: '2026-10', label: 'Oct', full: 'Oct 2026' },
-  { key: '2026-11', label: 'Nov', full: 'Nov 2026' },
-  { key: '2026-12', label: 'Dec', full: 'Dec 2026' },
-];
+const MONTHS = Array.from({ length: 6 }, (_, index) => {
+  const date = new Date();
+  date.setDate(1);
+  date.setMonth(date.getMonth() - (5 - index));
+  return {
+    key: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`,
+    label: date.toLocaleDateString('en', { month: 'short' }),
+    full: date.toLocaleDateString('en', { month: 'short', year: 'numeric' }),
+  };
+});
 
 const HEAT_MODES = ['Heavy Truck', 'Light Truck', 'Rail Freight', 'Sea Freight'];
 
@@ -58,16 +59,17 @@ export function renderDashboardPage(container) {
         const aiCount = shipments.filter((s) => s.dataSource === 'AI-Extracted').length;
         const aiPct = shipments.length > 0 ? Math.round((aiCount / shipments.length) * 100) : 0;
 
-        const monthlyTotals = MONTHS.map((m) => {
+        const monthlyTotals = scopedShipments.length ? MONTHS.map((m) => {
           const items = scopedShipments.filter((s) => s.date.startsWith(m.key));
           const sum = items.reduce((acc, s) => acc + s.co2eKg, 0);
           return { ...m, value: Number(sum.toFixed(1)), count: items.length };
-        });
+        }) : [];
 
-        const maxRaw = Math.max(...monthlyTotals.map((m) => m.value), 120);
-        const chartMax = Math.ceil((maxRaw * 1.15) / 50) * 50;
-        const avgMonth =
-          monthlyTotals.reduce((acc, m) => acc + m.value, 0) / monthlyTotals.length;
+        const maxRaw = Math.max(...monthlyTotals.map((m) => m.value), 0);
+        const chartMax = maxRaw ? Math.ceil((maxRaw * 1.15) / 50) * 50 : 0;
+        const avgMonth = scopedShipments.length
+          ? monthlyTotals.reduce((acc, m) => acc + m.value, 0) / monthlyTotals.length
+          : null;
 
         const roadSum = scopedShipments
           .filter((s) => s.transportMode === 'Truck')
@@ -79,24 +81,24 @@ export function renderDashboardPage(container) {
           .filter((s) => s.transportMode === 'Ship' || s.transportMode === 'Plane')
           .reduce((acc, s) => acc + s.co2eKg, 0);
 
-        const modeTotal = roadSum + railSum + seaSum || 1;
-        const roadPct = Math.round((roadSum / modeTotal) * 100);
-        const railPct = Math.round((railSum / modeTotal) * 100);
-        const parts = [
+        const modeTotal = roadSum + railSum + seaSum;
+        const roadPct = modeTotal ? Math.round((roadSum / modeTotal) * 100) : 0;
+        const railPct = modeTotal ? Math.round((railSum / modeTotal) * 100) : 0;
+        const parts = scopedShipments.length ? [
           { label: 'Road (Truck)', value: Number(roadSum.toFixed(1)), pct: roadPct },
           { label: 'Rail Freight', value: Number(railSum.toFixed(1)), pct: railPct },
           { label: 'Sea & Air', value: Number(seaSum.toFixed(1)), pct: Math.max(0, 100 - roadPct - railPct) },
-        ];
+        ] : [];
 
-        const heatMatrix = HEAT_MODES.map((vt) =>
+        const heatMatrix = scopedShipments.length ? HEAT_MODES.map((vt) =>
           MONTHS.map((m) => {
             const sum = scopedShipments
               .filter((s) => s.vehicleType === vt && s.date.startsWith(m.key))
               .reduce((acc, s) => acc + s.co2eKg, 0);
             return Number(sum.toFixed(1));
           })
-        );
-        const maxHeat = Math.max(...heatMatrix.flat(), 1);
+        ) : [];
+        const maxHeat = Math.max(...heatMatrix.flat(), 0);
 
         return {
           shipments,
@@ -113,7 +115,7 @@ export function renderDashboardPage(container) {
           heatMatrix,
           maxHeat,
           last3: monthlyTotals.slice(-3).map((m) => m.value),
-          latestMonthVal: monthlyTotals[monthlyTotals.length - 1]?.value ?? 0,
+          latestMonthVal: monthlyTotals[monthlyTotals.length - 1]?.value ?? null,
         };
       }
 
@@ -146,7 +148,7 @@ export function renderDashboardPage(container) {
             <div class="border-t border-[var(--cb-line)] pt-4">
               <h3 class="mb-2 text-sm font-semibold flex items-center gap-1.5">${icon('truck', 15)}Deterministic Formula Audit</h3>
               <div class="cb-well rounded-[14px] p-3.5 font-mono text-xs leading-relaxed">
-                ${s.weightTons.toFixed(1)} t × ${s.distanceKm} km × ${GLEC_FACTORS[s.vehicleType]} kg/t-km = <strong>${s.co2eKg.toFixed(1)} kg CO₂e</strong>
+                ${s.weightTons.toFixed(1)} t × ${s.distanceKm} km × ${GLEC_FACTORS[s.vehicleType] ?? ''} kg/t-km = <strong>${s.co2eKg.toFixed(1)} kg CO₂e</strong>
               </div>
               <p class="cb-faint mt-2 text-xs">Source: ${esc(s.dataSource)} ${s.invoiceFileName ? `(${esc(s.invoiceFileName)})` : ''}</p>
             </div>
@@ -187,9 +189,8 @@ export function renderDashboardPage(container) {
       function renderBody() {
         const { organization } = getState();
         const stats = computeStats();
-        const scoreValue = scope === 'AI-Extracted' ? 89 : scope === 'Manual' ? 78 : 85;
-        const scoreDelta = scope === 'Manual' ? -2 : 4;
         const recentShipments = stats.scopedShipments.slice(0, 6);
+        const hasData = stats.shipmentCount > 0;
 
         // Donut segments
         let acc = 0;
@@ -200,7 +201,9 @@ export function renderDashboardPage(container) {
           return seg;
         });
 
-        const avgY = 232 * (1 - Math.min(1, stats.avgMonth / stats.chartMax));
+        const avgY = stats.avgMonth == null || !stats.chartMax
+          ? 0
+          : 232 * (1 - Math.min(1, stats.avgMonth / stats.chartMax));
         const heatLevel = (v) => (v <= 0 ? 0 : Math.max(1, Math.ceil((v / stats.maxHeat) * 4)));
 
         const circumference = 2 * Math.PI * 62;
@@ -225,7 +228,7 @@ export function renderDashboardPage(container) {
 
               <p class="cb-faint flex items-center gap-1.5 text-[12.5px] max-md:hidden">
                 ${icon('clock', 15)}
-                Scope 3 Cat 4 &amp; 9 · Jul – Dec 2026 · GLEC v3
+                Scope 3 Cat 4 &amp; 9 · ${MONTHS[0]?.full} – ${MONTHS[MONTHS.length - 1]?.full} · GLEC v3
               </p>
 
               <div class="flex gap-2 max-sm:w-full">
@@ -242,8 +245,7 @@ export function renderDashboardPage(container) {
                   <h2 class="cb-muted flex items-center gap-1.5 text-[12.5px] font-semibold">Total Emissions ${infoDotHtml('Total WTW Scope 3 logistics emissions with ±12% GLEC v3 uncertainty.')}</h2>
                   <div class="flex items-end justify-between gap-3">
                     <div class="grid min-w-0 gap-2">
-                      <p class="whitespace-nowrap text-[25px] font-semibold leading-[1.1] tracking-[-0.025em] max-sm:text-[21px]" data-count="${stats.totalCo2e.toFixed(1)}" data-decimals="1" data-suffix=" kg">${stats.totalCo2e.toFixed(1)} kg</p>
-                      <p class="cb-faint flex flex-wrap items-center gap-1.5 text-[12px]">${deltaHtml(0.1, '±12% GLEC v3')}</p>
+                      <p class="whitespace-nowrap text-[25px] font-semibold leading-[1.1] tracking-[-0.025em] max-sm:text-[21px]" ${hasData ? `data-count="${stats.totalCo2e.toFixed(1)}" data-decimals="1" data-suffix=" kg"` : ''}>${hasData ? `${stats.totalCo2e.toFixed(1)} kg` : ''}</p>
                     </div>
                     <div class="flex h-11 w-[84px] flex-none items-end justify-end max-sm:hidden" aria-hidden="true">${miniBarsHtml(stats.last3)}</div>
                   </div>
@@ -254,8 +256,7 @@ export function renderDashboardPage(container) {
                   <h2 class="cb-muted flex items-center gap-1.5 text-[12.5px] font-semibold">December Footprint ${infoDotHtml('Emissions logged in the latest reporting month across active lanes.')}</h2>
                   <div class="flex items-end justify-between gap-3">
                     <div class="grid min-w-0 gap-2">
-                      <p class="whitespace-nowrap text-[25px] font-semibold leading-[1.1] tracking-[-0.025em] max-sm:text-[21px]" data-count="${stats.latestMonthVal.toFixed(1)}" data-decimals="1" data-suffix=" kg">${stats.latestMonthVal.toFixed(1)} kg</p>
-                      <p class="cb-faint flex flex-wrap items-center gap-1.5 text-[12px]">${deltaHtml(-0.142, '14.2% reduction')}</p>
+                      <p class="whitespace-nowrap text-[25px] font-semibold leading-[1.1] tracking-[-0.025em] max-sm:text-[21px]" ${hasData && stats.latestMonthVal != null ? `data-count="${stats.latestMonthVal.toFixed(1)}" data-decimals="1" data-suffix=" kg"` : ''}>${hasData && stats.latestMonthVal != null ? `${stats.latestMonthVal.toFixed(1)} kg` : ''}</p>
                     </div>
                     <div class="flex h-11 w-[84px] flex-none items-end justify-end max-sm:hidden" aria-hidden="true">${miniSparkHtml(stats.monthlyTotals.map((m) => m.value))}</div>
                   </div>
@@ -266,10 +267,9 @@ export function renderDashboardPage(container) {
                   <h2 class="cb-muted flex items-center gap-1.5 text-[12.5px] font-semibold">AI Data Quality ${infoDotHtml('Share of ledger shipments extracted directly from freight invoices.')}</h2>
                   <div class="flex items-end justify-between gap-3">
                     <div class="grid min-w-0 gap-2">
-                      <p class="whitespace-nowrap text-[25px] font-semibold leading-[1.1] tracking-[-0.025em] max-sm:text-[21px]" data-count="${stats.aiPct}" data-decimals="0" data-suffix="%">${stats.aiPct}%</p>
-                      <p class="cb-faint flex flex-wrap items-center gap-1.5 text-[12px]">${deltaHtml(0.1, `${100 - stats.aiPct}% manual`)}</p>
+                      <p class="whitespace-nowrap text-[25px] font-semibold leading-[1.1] tracking-[-0.025em] max-sm:text-[21px]" ${hasData ? `data-count="${stats.aiPct}" data-decimals="0" data-suffix="%"` : ''}>${hasData ? `${stats.aiPct}%` : ''}</p>
                     </div>
-                    <div class="flex h-11 w-[84px] flex-none items-end justify-end max-sm:hidden" aria-hidden="true">${miniRingHtml(stats.aiPct / 100)}</div>
+                    <div class="flex h-11 w-[84px] flex-none items-end justify-end max-sm:hidden" aria-hidden="true">${miniRingHtml(hasData ? stats.aiPct / 100 : null)}</div>
                   </div>
                   <button type="button" data-dash-nav="add-shipment" class="cb-muted inline-flex w-full items-center gap-1.5 border-t border-dashed border-[var(--cb-line-2)] pt-2.5 text-left text-[12.5px] font-semibold underline decoration-[var(--cb-line-2)] underline-offset-[3px] hover:decoration-current max-sm:text-xs">Upload receipt</button>
                 </article>
@@ -279,9 +279,9 @@ export function renderDashboardPage(container) {
                   <div class="flex items-end justify-between gap-3">
                     <div class="grid min-w-0 gap-2">
                       <p class="whitespace-nowrap text-[25px] font-semibold leading-[1.1] tracking-[-0.025em] max-sm:text-[21px]" data-count="${stats.shipmentCount}" data-decimals="0">${stats.shipmentCount}</p>
-                      <p class="cb-faint flex flex-wrap items-center gap-1.5 text-[12px]">${deltaHtml(0.1, `${stats.totalTons.toFixed(1)} tons`)}</p>
+                      <p class="cb-faint flex flex-wrap items-center gap-1.5 text-[12px]">${hasData ? `${stats.totalTons.toFixed(1)} tons` : ''}</p>
                     </div>
-                    <div class="flex h-11 w-[84px] flex-none items-end justify-end max-sm:hidden" aria-hidden="true">${equaliserHtml([0.45, 0.6, 0.52, 0.72, 0.65, 0.85, 0.74, 0.92])}</div>
+                    <div class="flex h-11 w-[84px] flex-none items-end justify-end max-sm:hidden" aria-hidden="true">${equaliserHtml(stats.monthlyTotals.map((m) => stats.chartMax ? m.value / stats.chartMax : 0))}</div>
                   </div>
                   <button type="button" data-dash-nav="reports" class="cb-muted inline-flex w-full items-center gap-1.5 border-t border-dashed border-[var(--cb-line-2)] pt-2.5 text-left text-[12.5px] font-semibold underline decoration-[var(--cb-line-2)] underline-offset-[3px] hover:decoration-current max-sm:text-xs">Sealed reports</button>
                 </article>
@@ -290,13 +290,13 @@ export function renderDashboardPage(container) {
               <!-- Sustainability Gauge (cb-ocean) -->
               <section class="cb-ocean cb-land col-span-12 flex flex-col p-5 max-sm:p-4 lg:col-span-4" style="--cb-i:1" aria-label="Sustainability indicator">
                 <header class="mb-3.5 flex min-h-8 items-center justify-between">
-                  <h2 class="flex items-center gap-1.5 text-[15px] font-semibold">Sustainability Score ${infoDotHtml(`Compared against 15 ${organization.industry} SMEs. Formula: Total CO₂e ÷ Total Tons Shipped.`)}</h2>
+                  <h2 class="flex items-center gap-1.5 text-[15px] font-semibold">Sustainability Score ${infoDotHtml('Peer-relative score based on shipment data.')}</h2>
                   <span class="text-xs font-semibold opacity-80">Peer-relative</span>
                 </header>
-                ${gaugeHtml(scoreValue, scoreDelta)}
+                ${gaugeHtml(null, null)}
                 <div class="mt-4 grid gap-1">
-                  <h3 class="text-sm font-semibold">Top 20% of 15 ${esc(organization.industry.split(' ')[0])} SMEs</h3>
-                  <p class="cb-muted text-[12.5px]">Rail shift recommendations on heavy Mumbai–Pune lanes can reduce CO₂e by up to 44%.</p>
+                  <h3 class="text-sm font-semibold"></h3>
+                  <p class="cb-muted text-[12.5px]">Add shipment data to view your peer-relative indicator and recommendations.</p>
                 </div>
                 <button type="button" data-dash-nav="simulator" class="mt-auto inline-flex items-center gap-1.5 self-start pt-3.5 text-[12.5px] font-semibold underline decoration-[var(--cb-line-2)] underline-offset-[3px] hover:decoration-current">
                   Improve your score in Simulator ${icon('arrowRight', 14)}
@@ -307,7 +307,7 @@ export function renderDashboardPage(container) {
               <section class="cb-pane cb-land col-span-12 p-5 max-sm:p-4 lg:col-span-8" style="--cb-i:2" aria-label="Monthly logistics emissions">
                 <header class="mb-3.5 flex min-h-8 flex-wrap items-center gap-x-2.5 gap-y-1">
                   <h2 class="flex items-center gap-1.5 text-[15px] font-semibold">Emissions Over Time ${infoDotHtml('Monthly Scope 3 logistics footprint in kg CO₂e. Hover or click bars to inspect.')}</h2>
-                  <span class="cb-faint text-[12.5px]">${stats.totalCo2e.toFixed(1)} kg total · Jul – Dec 2026</span>
+                  <span class="cb-faint text-[12.5px]">${hasData ? `${stats.totalCo2e.toFixed(1)} kg total · ${MONTHS[0]?.full} – ${MONTHS[MONTHS.length - 1]?.full}` : ''}</span>
                 </header>
 
                 <div class="relative pb-7 pt-4">
@@ -318,18 +318,18 @@ export function renderDashboardPage(container) {
                         (_, i) => `
                         <div class="relative h-0 pl-12 max-sm:pl-10">
                           <i class="block border-t border-dashed border-[var(--cb-line-2)]"></i>
-                          <span class="cb-faint absolute left-0 -top-2 w-10 text-right text-[11px]">${Math.round(stats.chartMax * (1 - i / 4))}</span>
+                          <span class="cb-faint absolute left-0 -top-2 w-10 text-right text-[11px]">${hasData ? Math.round(stats.chartMax * (1 - i / 4)) : ''}</span>
                         </div>
                       `
                       ).join('')}
                     </div>
 
                     <div class="pointer-events-none absolute left-12 right-0 top-0 z-[2] h-0 border-t-[1.5px] border-dashed border-[var(--cb-c4)] max-sm:left-10" style="transform:translateY(${avgY.toFixed(1)}px)" aria-hidden="true">
-                      <span class="absolute -top-[21px] right-0 rounded-md bg-[var(--cb-sea-soft)] px-[7px] py-px text-[11px] font-semibold text-[var(--cb-sea)]">avg ${stats.avgMonth.toFixed(0)} kg</span>
+                      ${stats.avgMonth == null ? '' : `<span class="absolute -top-[21px] right-0 rounded-md bg-[var(--cb-sea-soft)] px-[7px] py-px text-[11px] font-semibold text-[var(--cb-sea)]">avg ${stats.avgMonth.toFixed(0)} kg</span>`}
                     </div>
 
                     <div id="cb-bar-cols" role="group" aria-label="Monthly CO2e emissions" class="absolute inset-y-0 left-12 right-0 grid grid-cols-6 max-sm:left-10">
-                      <div id="cb-bar-lens-wrap" class="pointer-events-none absolute inset-y-0 left-0 z-[1] flex justify-center transition-transform duration-300 ease-out" style="width:calc(100% / 6)" aria-hidden="true">
+                      <div id="cb-bar-lens-wrap" class="${hasData ? '' : 'hidden '}pointer-events-none absolute inset-y-0 left-0 z-[1] flex justify-center transition-transform duration-300 ease-out" style="width:calc(100% / ${MONTHS.length})" aria-hidden="true">
                         <span class="relative h-full w-[min(36px,56%)] overflow-hidden rounded-full">
                           <span id="cb-bar-lens-fill" class="cb-lens absolute inset-0 rounded-full transition-transform duration-300 ease-out">
                             <span class="absolute left-1/2 top-[7px] -ml-[5px] h-2.5 w-2.5 rounded-full bg-white shadow-[0_0_0_4px_rgba(255,255,255,.3)]"></span>
@@ -350,6 +350,7 @@ export function renderDashboardPage(container) {
                         `;
                         })
                         .join('')}
+                      ${hasData ? '' : '<span class="cb-muted absolute inset-0 grid place-items-center text-xs">No shipment data yet.</span>'}
 
                       <div id="cb-bar-tip-wrap" class="pointer-events-none absolute left-0 top-0 z-[3] transition-transform duration-300 ease-out" style="width:calc(100% / 6)" aria-hidden="true">
                         <div id="cb-bar-tip" class="cb-tip absolute left-1/2 top-0 min-w-[158px] rounded-xl px-3 py-2 text-xs transition-transform duration-300 ease-out"></div>
@@ -381,9 +382,9 @@ export function renderDashboardPage(container) {
                       <div class="grid grid-cols-[96px_repeat(6,minmax(0,1fr))] items-center gap-1.5">
                         <span class="cb-muted truncate text-[12px] font-medium">${esc(modeName)}</span>
                         ${MONTHS.map((m, c) => {
-                          const val = stats.heatMatrix[r]?.[c] ?? 0;
+                          const val = stats.heatMatrix[r]?.[c] ?? null;
                           const lvl = heatLevel(val);
-                          return `<button type="button" data-heat-r="${r}" data-heat-c="${c}" data-heat-val="${val.toFixed(1)}" aria-label="${esc(modeName)} in ${esc(m.full)}: ${val.toFixed(1)} kg CO2e" class="h-9 rounded-[10px] transition-transform hover:scale-[1.03] focus:outline-none" style="background:var(--cb-heat-${lvl})"></button>`;
+                          return `<button type="button" data-heat-r="${r}" data-heat-c="${c}" data-heat-val="${val == null ? '' : val.toFixed(1)}" aria-label="${val == null ? 'No shipment data' : `${esc(modeName)} in ${esc(m.full)}: ${val.toFixed(1)} kg CO2e`}" class="h-9 rounded-[10px] transition-transform hover:scale-[1.03] focus:outline-none" style="background:var(--cb-heat-${lvl})"></button>`;
                         }).join('')}
                       </div>
                     `
@@ -402,8 +403,8 @@ export function renderDashboardPage(container) {
 
                 <div class="grid grid-cols-[minmax(0,1fr)_164px] items-center gap-4 max-sm:grid-cols-1">
                   <div class="min-w-0">
-                    <p class="text-[26px] font-semibold leading-[1.1] tracking-[-0.025em]" data-count="${stats.totalCo2e.toFixed(1)}" data-decimals="1" data-suffix=" kg">${stats.totalCo2e.toFixed(1)} kg</p>
-                    <p class="cb-faint mt-1.5 flex items-center gap-1.5 text-[12.5px]">Active lanes ${deltaHtml(0.14, '±12% band')}</p>
+                    <p class="text-[26px] font-semibold leading-[1.1] tracking-[-0.025em]" ${hasData ? `data-count="${stats.totalCo2e.toFixed(1)}" data-decimals="1" data-suffix=" kg"` : ''}>${hasData ? `${stats.totalCo2e.toFixed(1)} kg` : ''}</p>
+                    <p class="cb-faint mt-1.5 flex items-center gap-1.5 text-[12.5px]">${hasData ? 'Active lanes · ±12% band' : ''}</p>
 
                     <ul id="cb-donut-legend" class="m-0 mt-3.5 grid list-none gap-0.5 p-0">
                       ${stats.parts
@@ -434,7 +435,7 @@ export function renderDashboardPage(container) {
                         .join('')}
                     </svg>
                     <div id="cb-donut-center" class="pointer-events-none absolute inset-0 grid place-content-center text-center">
-                      <b class="text-[24px] font-semibold leading-[1.1] tracking-[-0.03em]">${stats.parts[0]?.pct ?? 0}%</b>
+                      <b class="text-[24px] font-semibold leading-[1.1] tracking-[-0.03em]">${stats.parts[0]?.pct ?? ''}${stats.parts.length ? '%' : ''}</b>
                       <small class="cb-faint text-[11px]">${esc(stats.parts[0]?.label)}</small>
                     </div>
                   </div>
@@ -466,7 +467,8 @@ export function renderDashboardPage(container) {
                       </tr>
                     </thead>
                     <tbody>
-                      ${recentShipments
+                      ${recentShipments.length
+                        ? recentShipments
                         .map(
                           (s) => `
                         <tr tabindex="0" data-shipment-row="${esc(s.id)}" class="cb-row cursor-pointer border-b border-[var(--cb-line)] last:border-b-0 focus-visible:outline-offset-[-2px]">
@@ -484,7 +486,8 @@ export function renderDashboardPage(container) {
                         </tr>
                       `
                         )
-                        .join('')}
+                        .join('')
+                        : '<tr><td colspan="6" class="cb-muted px-5 py-8 text-center">No shipments yet.</td></tr>'}
                     </tbody>
                   </table>
                 </div>
@@ -528,7 +531,7 @@ export function renderDashboardPage(container) {
             const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
             const a = document.createElement('a');
             a.href = url;
-            a.download = `carbontrack-${scope.toLowerCase()}-2026.csv`;
+            a.download = `carbontrack-${scope.toLowerCase()}.csv`;
             a.click();
             window.setTimeout(() => URL.revokeObjectURL(url), 1000);
           } catch {
@@ -552,6 +555,11 @@ export function renderDashboardPage(container) {
 
         function syncBarChart() {
           const m = stats.monthlyTotals[activeMonthIdx] || stats.monthlyTotals[0];
+          if (!m || stats.avgMonth == null) {
+            tipEl?.classList.add('hidden');
+            return;
+          }
+          tipEl?.classList.remove('hidden');
           const plotH = plotEl?.clientHeight || 232;
           const barRatio = Math.min(1, m.value / stats.chartMax);
           const barTop = plotH * (1 - barRatio);
@@ -628,6 +636,7 @@ export function renderDashboardPage(container) {
         const heatTip = contentEl.querySelector('#cb-heat-tip');
         heatGrid?.querySelectorAll('[data-heat-r]').forEach((btn) => {
           const show = () => {
+            if (!btn.dataset.heatVal) return;
             const cardRect = heatCard?.getBoundingClientRect();
             const rc = btn.getBoundingClientRect();
             if (!cardRect || !heatTip) return;

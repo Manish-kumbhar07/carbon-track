@@ -1,3 +1,4 @@
+import { apiVerifyHash } from '../api.js';
 import { getState, goBack, navigate, toast } from '../store.js';
 import { bindSiteFooter, esc, icon, renderSiteFooterHtml } from '../ui.js';
 import { mountWorkspaceShell } from '../workspaceShell.js';
@@ -5,16 +6,19 @@ import { mountWorkspaceShell } from '../workspaceShell.js';
 export function renderVerificationPage(container) {
   const { verifiedReports, activeVerifyHash, isAuthenticated } = getState();
   let currentHash = activeVerifyHash || verifiedReports[0]?.hash || '';
+  let remoteMatched = null;
   let lookupInput = '';
   let copied = false;
 
   function renderCard(targetEl) {
     const matched =
+      remoteMatched ||
       verifiedReports.find(
         (r) =>
           r.hash.toLowerCase() === currentHash.trim().toLowerCase() ||
           r.shortHash.toLowerCase() === currentHash.trim().toLowerCase()
-      ) || null;
+      ) ||
+      null;
     const displayHash = matched
       ? `${matched.hash.slice(0, 16)}...${matched.hash.slice(-10)}`
       : currentHash;
@@ -162,12 +166,28 @@ export function renderVerificationPage(container) {
       renderCard(targetEl);
     });
 
-    targetEl.querySelector('#ct-verify-form')?.addEventListener('submit', (e) => {
+    targetEl.querySelector('#ct-verify-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const v = targetEl.querySelector('#ct-verify-input')?.value?.trim();
       if (!v) return;
       lookupInput = v;
       currentHash = v;
+      remoteMatched = null;
+      try {
+        const res = await apiVerifyHash(v);
+        if (res?.verified) {
+          remoteMatched = {
+            hash: res.document?.fileHash || v,
+            shortHash: (res.document?.fileHash || v).slice(0, 12),
+            uploadDate: res.document?.createdAt || '',
+            organization: res.organization?.name || 'Verified Organization',
+            shipmentId: res.shipment?.id || 'Linked Record',
+            factorVersion: res.shipment?.factorVersion || 'GLEC_v3',
+          };
+        }
+      } catch {
+        remoteMatched = null;
+      }
       renderCard(targetEl);
     });
   }

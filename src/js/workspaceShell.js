@@ -55,7 +55,7 @@ function tabOfRoute(route) {
   return null;
 }
 
-const unreadNoticeIds = new Set(['n1', 'n2']);
+const unreadNoticeIds = new Set();
 let cleanups = [];
 
 export function cleanupWorkspaceShell() {
@@ -73,8 +73,8 @@ export function mountWorkspaceShell(container, { activeRoute, title, renderConte
   cleanupWorkspaceShell();
   const st = getState();
   const { organization, shipments, verifiedReports, corbelTheme, corbelPalette } = st;
-  const ownerName = organization.ownerName || 'Aarav Mehta';
-  const ownerInitials = initialsOf(ownerName) || 'AM';
+  const ownerName = organization.ownerName || '';
+  const ownerInitials = initialsOf(ownerName);
   const totalCo2e = shipments.reduce((acc, s) => acc + s.co2eKg, 0);
 
   const curTab = tabOfRoute(activeRoute);
@@ -104,31 +104,26 @@ export function mountWorkspaceShell(container, { activeRoute, title, renderConte
   const subs = curTab ? SUB_GROUPS[curTab] : undefined;
   const pageTitle = title || PAGES[activeRoute]?.title || 'CarbonTrack Workspace';
 
-  const teamMembers = [
-    { initials: ownerInitials, name: ownerName, hue: 152 },
-    { initials: 'RK', name: 'Riya Kulkarni', hue: 196 },
-    { initials: 'VD', name: 'Vikram Desai', hue: 34 },
-  ];
-
+  const teamMembers = ownerName
+    ? [{ initials: ownerInitials, name: ownerName, hue: 152 }]
+    : [];
   const notices = [
-    {
-      id: 'n1',
-      icon: 'pkg',
-      text: `Latest invoice ${shipments[0]?.id || 'SHP-2026-1042'} parsed via Gemini AI`,
-      meta: `${shipments[0]?.supplier || 'Delux Furniture'} · ${(shipments[0]?.co2eKg || 42.4).toFixed(1)} kg`,
-    },
-    {
-      id: 'n2',
-      icon: 'shieldCheck',
-      text: `Report sealed with SHA-256 (${verifiedReports[0]?.shortHash || 'e3b0c44298fc'}...)`,
-      meta: `${verifiedReports[0]?.factorVersion || 'GLEC_v3_2026.1'}`,
-    },
-    {
-      id: 'n3',
-      icon: 'leaf',
-      text: `Peer rank: Top 20% of 15 ${organization.industry.split(' ')[0]} SMEs`,
-      meta: 'Sustainability score 85/100',
-    },
+    ...(shipments[0]
+      ? [{
+          id: shipments[0].id,
+          icon: 'pkg',
+          text: `Latest invoice ${shipments[0].id} parsed`,
+          meta: `${shipments[0].supplier} · ${shipments[0].co2eKg} kg`,
+        }]
+      : []),
+    ...(verifiedReports[0]
+      ? [{
+          id: verifiedReports[0].hash,
+          icon: 'shieldCheck',
+          text: 'Report sealed with SHA-256',
+          meta: verifiedReports[0].shortHash,
+        }]
+      : []),
   ];
 
   container.innerHTML = `
@@ -329,6 +324,10 @@ export function mountWorkspaceShell(container, { activeRoute, title, renderConte
 
   function renderNotices() {
     if (!noticesList) return;
+    if (notices.length === 0) {
+      noticesList.innerHTML = '<li class="cb-muted px-4 py-6 text-center text-[13px]">No notifications yet.</li>';
+      return;
+    }
     noticesList.innerHTML = notices
       .map((n) => {
         const on = unreadNoticeIds.has(n.id);

@@ -1,3 +1,4 @@
+import { apiExtractDocument } from '../api.js';
 import {
   GLEC_FACTORS,
   MODE_TO_DEFAULT_VEHICLE,
@@ -26,17 +27,19 @@ const VEHICLE_OPTIONS = [
 
 export function renderAddShipmentPage(container) {
   let entryTab = 'ai';
-  let supplier = 'Delux Furniture';
-  let shipmentDate = '2026-12-14';
-  let weightTons = '2.0';
-  let costInr = '1500';
+  let supplier = '';
+  let shipmentDate = '';
+  let weightTons = '';
+  let costInr = '';
   let transportMode = 'Truck';
   let vehicleType = 'Heavy Truck';
-  let origin = 'Bhiwandi Hub';
-  let destination = 'Mumbai Warehouse';
-  let distanceKm = '35';
-  let uploadedFileName = 'delux_invoice_dec14.pdf (142 KB)';
-  let extractStatus = 'success';
+  let origin = '';
+  let destination = '';
+  let distanceKm = '';
+  let uploadedFileName = '';
+  let uploadedDocumentId = null;
+  let extractBadgeLabel = '';
+  let extractStatus = '';
   let extractError = '';
 
   mountWorkspaceShell(container, {
@@ -50,7 +53,7 @@ export function renderAddShipmentPage(container) {
               <button type="button" id="cb-add-back" class="cb-btn cb-btn-ghost cb-btn-sm">${icon('arrowLeft', 15)}Back</button>
               <div id="cb-add-method-wrap"></div>
             </div>
-            <span class="cb-faint font-mono text-xs">OSRM Distance + GLEC_v3_2026.1</span>
+            <span class="cb-faint font-mono text-xs">OSRM Distance + GLEC v3</span>
           </div>
 
           <div class="grid grid-cols-1 gap-4 lg:grid-cols-12 items-start">
@@ -88,7 +91,7 @@ export function renderAddShipmentPage(container) {
                     <select id="cb-in-vehicle" class="cb-input">
                       ${VEHICLE_OPTIONS.map(
                         (v) =>
-                          `<option value="${esc(v)}" ${v === vehicleType ? 'selected' : ''}>${esc(v)} (${GLEC_FACTORS[v]} kg CO₂e/t-km)</option>`
+                          `<option value="${esc(v)}" ${v === vehicleType ? 'selected' : ''}>${esc(v)}${GLEC_FACTORS[v] == null ? '' : ` (${GLEC_FACTORS[v]} kg CO₂e/t-km)`}</option>`
                       ).join('')}
                     </select>
                   </label>
@@ -201,7 +204,7 @@ export function renderAddShipmentPage(container) {
                 </span>
                 <div>
                   <p class="text-[14.5px] font-semibold">Upload invoice image or PDF</p>
-                  <p class="cb-faint text-xs">Loaded: ${esc(uploadedFileName)}</p>
+                  <p class="cb-faint text-xs">${uploadedFileName ? `Loaded: ${esc(uploadedFileName)}` : 'No invoice selected.'}</p>
                 </div>
               </div>
               <div class="flex items-center gap-2.5 shrink-0">
@@ -211,7 +214,7 @@ export function renderAddShipmentPage(container) {
                 </button>
                 ${
                   extractStatus === 'success'
-                    ? `<span class="inline-flex items-center gap-1 font-mono text-[11px] font-semibold" style="color:var(--cb-up)">${icon('checkCircle', 13)}PARSED</span>`
+                    ? `<span class="inline-flex items-center gap-1 font-mono text-[11px] font-semibold px-2.5 py-1 rounded-full" style="background:var(--cb-up-soft);color:var(--cb-up)">${icon('checkCircle', 13)}${esc(extractBadgeLabel || 'PARSED')}</span>`
                     : ''
                 }
                 ${
@@ -230,7 +233,7 @@ export function renderAddShipmentPage(container) {
 
             <div role="status" class="flex items-center gap-2.5 rounded-[14px] px-3.5 py-2.5 text-xs font-medium" style="background:var(--cb-warn-soft);color:var(--cb-warn)">
               ${icon('info', 15)}
-              <span>AI extracted this data. Confirm or edit parameters before saving.</span>
+              <span>AI extracted this data. Please confirm or edit before saving.</span>
             </div>
           </section>
         `;
@@ -249,47 +252,35 @@ export function renderAddShipmentPage(container) {
           renderUploadCard();
 
           try {
-            const base64 = await new Promise((resolve, reject) => {
-              const reader = new FileReader();
-              reader.onload = () => resolve(String(reader.result || ''));
-              reader.onerror = () => reject(new Error('Failed to read selected file.'));
-              reader.readAsDataURL(file);
-            });
-            const res = await fetch('/api/extract-receipt', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                fileData: base64,
-                mimeType: file.type || 'application/pdf',
-                fileName: file.name,
-              }),
-            });
-            const data = await res.json();
-            if (!res.ok || !data.extracted) {
-              throw new Error(data.error || 'Extraction request failed.');
-            }
-            const ex = data.extracted;
-            if (ex.supplier) { supplier = ex.supplier; if (inSupplier) inSupplier.value = supplier; }
-            if (ex.shipmentDate) { shipmentDate = ex.shipmentDate; if (inDate) inDate.value = shipmentDate; }
+            const data = await apiExtractDocument(file);
+            uploadedDocumentId = data.documentId || null;
+            const ex = data.extracted || {};
+            if (ex.supplierName) { supplier = ex.supplierName; if (inSupplier) inSupplier.value = supplier; }
+            if (ex.date) { shipmentDate = ex.date; if (inDate) inDate.value = shipmentDate; }
             if (typeof ex.weightTons === 'number' && ex.weightTons > 0) {
               weightTons = String(ex.weightTons);
               if (inWeight) inWeight.value = weightTons;
             }
-            if (typeof ex.costInr === 'number' && ex.costInr > 0) {
-              costInr = String(ex.costInr);
+            if (typeof ex.cost === 'number' && ex.cost >= 0) {
+              costInr = String(ex.cost);
               if (inCost) inCost.value = costInr;
             }
-            if (ex.transportMode) transportMode = ex.transportMode;
-            if (ex.vehicleType) {
-              vehicleType = ex.vehicleType;
-              if (inVehicle) inVehicle.value = vehicleType;
+
+            if (data.provider === 'gemini') {
+              extractBadgeLabel =
+                data.sourceType === 'scanned_pdf'
+                  ? 'Gemini Vision (Scanned PDF)'
+                  : data.sourceType === 'image'
+                    ? 'Gemini Vision (Image)'
+                    : 'Gemini (Digital PDF)';
+            } else if (data.provider === 'openai') {
+              extractBadgeLabel = 'OpenAI';
+            } else if (data.provider === 'tesseract') {
+              extractBadgeLabel = 'Local OCR';
+            } else {
+              extractBadgeLabel = 'Fallback Estimate';
             }
-            if (ex.origin) { origin = ex.origin; if (inOrigin) inOrigin.value = origin; }
-            if (ex.destination) { destination = ex.destination; if (inDest) inDest.value = destination; }
-            if (typeof ex.distanceKm === 'number' && ex.distanceKm > 0) {
-              distanceKm = String(ex.distanceKm);
-              if (inDist) inDist.value = distanceKm;
-            }
+
             extractStatus = 'success';
             toast(`Extracted freight fields from ${file.name}`);
             renderUploadCard();
@@ -297,6 +288,7 @@ export function renderAddShipmentPage(container) {
             syncLiveEstimate();
           } catch (err) {
             extractStatus = 'error';
+            extractBadgeLabel = '';
             extractError = err?.message || 'Could not extract fields from invoice.';
             renderUploadCard();
           }
@@ -343,12 +335,12 @@ export function renderAddShipmentPage(container) {
           </div>
           <div>
             <p class="cb-faint font-mono text-[11px] uppercase tracking-wider">COMPUTED CO₂e</p>
-            <p class="mt-1 text-[34px] font-bold leading-none tracking-[-0.03em] tabular-nums">${co2.toFixed(1)} kg</p>
-            <p class="cb-muted mt-2 font-mono text-xs">Range: ${range.min.toFixed(1)} – ${range.max.toFixed(1)} kg CO₂e</p>
+            <p class="mt-1 text-[34px] font-bold leading-none tracking-[-0.03em] tabular-nums">${co2 == null ? '' : `${co2.toFixed(1)} kg`}</p>
+            <p class="cb-muted mt-2 font-mono text-xs">${range ? `Range: ${range.min.toFixed(1)} – ${range.max.toFixed(1)} kg CO₂e` : ''}</p>
           </div>
           <dl class="grid gap-2.5 border-t border-[var(--cb-line)] pt-4 text-[13px]">
             <div class="flex justify-between"><dt class="cb-muted">Methodology</dt><dd class="font-mono font-semibold">GLEC_v3</dd></div>
-            <div class="flex justify-between"><dt class="cb-muted">Emission Factor</dt><dd class="font-mono font-semibold">${GLEC_FACTORS[vehicleType]} kg/t-km</dd></div>
+            <div class="flex justify-between"><dt class="cb-muted">Emission Factor</dt><dd class="font-mono font-semibold">${GLEC_FACTORS[vehicleType] ?? ''}</dd></div>
             <div class="flex justify-between"><dt class="cb-muted">Routing Engine</dt><dd class="font-mono font-semibold">OSRM Road</dd></div>
           </dl>
           <button type="button" id="cb-go-sim-btn" class="inline-flex items-center justify-between rounded-full bg-white/15 px-4 py-2.5 text-[13px] font-semibold transition-colors hover:bg-white/25">
@@ -373,31 +365,40 @@ export function renderAddShipmentPage(container) {
         syncLiveEstimate();
       });
 
-      contentEl.querySelector('#cb-add-ship-form')?.addEventListener('submit', (e) => {
+      contentEl.querySelector('#cb-add-ship-form')?.addEventListener('submit', async (e) => {
         e.preventDefault();
         const isAi = entryTab === 'ai';
         const w = parseFloat(weightTons) || 0;
         const d = parseFloat(distanceKm) || 0;
         const c = parseFloat(costInr) || 0;
         const co2 = calculateCo2eKg(w, d, vehicleType);
+        if (co2 == null) {
+          toast('Emission factors are not available yet. Shipment was not saved.');
+          return;
+        }
 
-        const created = addShipment({
-          date: shipmentDate,
-          supplier: supplier.trim() || 'Freight Carrier',
-          weightTons: w,
-          distanceKm: d,
-          costInr: c,
-          transportMode,
-          vehicleType,
-          origin: origin.trim() || 'Origin Hub',
-          destination: destination.trim() || 'Destination Warehouse',
-          co2eKg: co2,
-          dataSource: isAi ? 'AI-Extracted' : 'Manual',
-          verification: isAi ? 'Verified' : 'Self-reported',
-          invoiceFileName: isAi ? uploadedFileName.split(' (')[0] : undefined,
-        });
-        toast(`Saved ${created.id} (${created.co2eKg.toFixed(1)} kg CO₂e)`);
-        navigate('shipments');
+        try {
+          const created = await addShipment({
+            date: shipmentDate,
+            supplier: supplier.trim(),
+            weightTons: w,
+            distanceKm: d,
+            costInr: c,
+            transportMode,
+            vehicleType,
+            origin: origin.trim(),
+            destination: destination.trim(),
+            co2eKg: co2,
+            dataSource: isAi ? 'AI-Extracted' : 'Manual',
+            verification: isAi ? 'Verified' : 'Self-reported',
+            documentId: isAi ? uploadedDocumentId : null,
+            invoiceFileName: isAi ? uploadedFileName.split(' (')[0] : undefined,
+          });
+          toast(`Saved ${created.id} (${created.co2eKg.toFixed(1)} kg CO₂e)`);
+          navigate('shipments');
+        } catch (err) {
+          toast(err?.message || 'Failed to save shipment.');
+        }
       });
 
       contentEl.querySelector('#cb-add-back')?.addEventListener('click', () => goBack('shipments'));

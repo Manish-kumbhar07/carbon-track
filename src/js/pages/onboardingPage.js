@@ -48,12 +48,13 @@ export function renderOnboardingPage(container) {
             <form id="ct-onboard-form" class="flex flex-col gap-4">
               <label class="flex flex-col gap-1.5">
                 <span class="font-label text-label-md text-on-surface">Company Name</span>
-                <input type="text" name="companyName" value="Raw Furniture Manufacture" placeholder="e.g., Raw Furniture Manufacture" required class="w-full rounded border border-outline bg-surface px-3.5 py-2 text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none"/>
+                <input type="text" name="companyName" value="" placeholder="Enter company name" required class="w-full rounded border border-outline bg-surface px-3.5 py-2 text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none"/>
               </label>
 
               <label class="flex flex-col gap-1.5">
                 <span class="font-label text-label-md text-on-surface">Industry</span>
                 <select name="industry" class="w-full rounded border border-outline bg-surface px-3.5 py-2 text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none">
+                  <option value="" selected disabled>Select industry</option>
                   ${INDUSTRIES.map((ind) => `<option value="${esc(ind)}">${esc(ind)}</option>`).join('')}
                 </select>
               </label>
@@ -67,7 +68,7 @@ export function renderOnboardingPage(container) {
                 <span class="font-label text-label-md text-on-surface">Primary Location</span>
                 <div class="relative flex items-center">
                   <span class="material-symbols-outlined text-on-surface-variant text-[18px] absolute left-3 pointer-events-none" aria-hidden="true">location_on</span>
-                  <input type="text" name="location" value="Mumbai" placeholder="e.g., Mumbai, Maharashtra" required class="w-full rounded border border-outline bg-surface pl-10 pr-3.5 py-2 text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none"/>
+                  <input type="text" name="location" value="" placeholder="Enter primary location" required class="w-full rounded border border-outline bg-surface pl-10 pr-3.5 py-2 text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none"/>
                 </div>
               </label>
 
@@ -95,12 +96,16 @@ export function renderOnboardingPage(container) {
   });
 
   const form = container.querySelector('#ct-onboard-form');
-  form?.addEventListener('submit', (e) => {
+  form?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    completeOnboarding({
-      companyName: form.companyName.value,
-      industry: form.industry.value,
-      location: form.location.value,
-    });
+    try {
+      await completeOnboarding({
+        companyName: form.companyName.value,
+        industry: form.industry.value,
+        location: form.location.value,
+      });
+    } catch (err) {
+      alert(err?.message || 'Unable to create organization.');
+    }
   });
 }
