@@ -23,17 +23,23 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     app = Flask(__name__)
 
-    default_db_url = 'mysql+pymysql://root:root1234@localhost:3306/carbontrack'
-    app.config['SQLALCHEMY_DATABASE_URI'] = os.getenv('DATABASE_URL', default_db_url)
+    db_url = os.getenv('DATABASE_URL', '').strip()
+    if test_config and 'SQLALCHEMY_DATABASE_URI' in test_config:
+        app.config['SQLALCHEMY_DATABASE_URI'] = test_config['SQLALCHEMY_DATABASE_URI']
+    else:
+        app.config['SQLALCHEMY_DATABASE_URI'] = db_url or 'sqlite:///:memory:' if os.getenv('TESTING') else (db_url or 'mysql+pymysql://unconfigured/carbontrack')
+
     app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
     app.config['JWT_SECRET_KEY'] = os.getenv('JWT_SECRET_KEY', 'dev-change-me-in-production')
 
     if test_config:
         app.config.update(test_config)
 
-    raw_origins = os.getenv('FRONTEND_ORIGIN', 'http://localhost:5173,http://127.0.0.1:5173')
-    parsed_origins = [o.strip() for o in raw_origins.split(',') if o.strip()]
-    allowed_origins = list(set(parsed_origins + ['http://localhost:3000', 'http://127.0.0.1:3000']))
+    raw_origins = os.getenv(
+        'FRONTEND_ORIGIN',
+        'https://carbon-track.vercel.app,http://localhost:5173,http://127.0.0.1:5173',
+    )
+    allowed_origins = [o.strip() for o in raw_origins.split(',') if o.strip()]
     CORS(
         app,
         resources={r'/api/*': {'origins': allowed_origins}},

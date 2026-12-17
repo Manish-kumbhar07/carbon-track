@@ -1,6 +1,8 @@
-const API_BASE =
-  (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_URL) ||
-  'http://localhost:5000/api';
+const isProd = typeof import.meta !== 'undefined' && Boolean(import.meta.env?.PROD);
+const API_BASE = isProd
+  ? '/api'
+  : (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_URL) ||
+    'http://localhost:5000/api';
 
 const TOKEN_KEY = 'carbontrack_jwt_token';
 
