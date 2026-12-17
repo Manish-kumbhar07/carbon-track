@@ -808,3 +808,370 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ============================================================================
+   PlasmaOne-inspired Editorial Landing Design System (#top)
+   ============================================================================ */
+#top {
+  --bg-canvas: #eaeae7;
+  --text-primary: #111111;
+  --text-secondary: #686c70;
+  --text-muted-one: #767e85;
+  --cta-black: #080808;
+  --card-bg: #101010;
+  --card-highlight: #242424;
+  --accent-mint: #7cc9b0;
+  --u: 1px;
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: "DM Sans", "Plus Jakarta Sans", "Helvetica Neue", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+@media (min-width: 640px) {
+  #top {
+    --u: clamp(0.86px, min(calc(100vw / 735), calc(100vh / 462)), 2.2px);
+  }
+
+  #top .p1-header {
+    height: calc(35 * var(--u));
+    padding-left: calc(40 * var(--u));
+    padding-right: calc(38 * var(--u));
+  }
+
+  #top .p1-logo-link {
+    gap: calc(5 * var(--u));
+  }
+
+  #top .p1-logo-icon {
+    width: calc(16 * var(--u));
+    height: calc(16 * var(--u));
+  }
+
+  #top .p1-logo-text {
+    font-size: calc(17 * var(--u));
+  }
+
+  #top .p1-nav-link {
+    font-size: calc(7 * var(--u));
+  }
+
+  #top .p1-header-cta {
+    min-width: calc(68 * var(--u));
+    height: calc(21 * var(--u));
+    font-size: calc(7 * var(--u));
+    border-radius: calc(2 * var(--u));
+    padding: 0 calc(9 * var(--u));
+  }
+
+  #top .p1-main {
+    padding-bottom: calc(62 * var(--u));
+  }
+
+  #top .p1-hero {
+    margin-top: calc(31 * var(--u));
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  #top .p1-heading {
+    font-size: calc(40 * var(--u));
+    max-width: calc(380 * var(--u));
+    line-height: 1.05;
+  }
+
+  #top .p1-form {
+    margin-top: calc(21 * var(--u));
+    width: calc(215 * var(--u));
+    max-width: none;
+    height: calc(26 * var(--u));
+  }
+
+  #top .p1-input {
+    padding-left: calc(10 * var(--u));
+    padding-right: calc(24 * var(--u));
+    font-size: calc(7.5 * var(--u));
+  }
+
+  #top .p1-input-badge {
+    right: calc(5.5 * var(--u));
+    width: calc(13.5 * var(--u));
+    height: calc(13.5 * var(--u));
+  }
+
+  #top .p1-submit {
+    min-width: calc(68 * var(--u));
+    padding-left: calc(8 * var(--u));
+    padding-right: calc(8 * var(--u));
+    font-size: calc(7 * var(--u));
+  }
+
+  #top .p1-supporting-wrap {
+    margin-top: calc(11 * var(--u));
+    min-height: calc(10 * var(--u));
+  }
+
+  #top .p1-supporting-text {
+    font-size: calc(7 * var(--u));
+  }
+
+  #top .p1-benefits {
+    margin-top: calc(15 * var(--u));
+    width: calc(272 * var(--u));
+    max-width: none;
+    font-size: calc(8 * var(--u));
+    gap: 0;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+  }
+
+  #top .p1-benefit-divider {
+    height: calc(10 * var(--u));
+  }
+
+  #top .p1-card-wrap {
+    margin-top: calc(15 * var(--u));
+  }
+
+  #top .p1-card-box {
+    width: calc(219 * var(--u));
+    height: calc(138 * var(--u));
+  }
+
+  #top .p1-card {
+    border-radius: calc(8 * var(--u));
+  }
+
+  #top .p1-card-shadow {
+    bottom: calc(-7 * var(--u));
+    height: calc(14 * var(--u));
+    filter: blur(calc(8 * var(--u)));
+  }
+
+  #top .p1-landscape {
+    height: max(calc(142 * var(--u)), 22vh);
+  }
+}
+
+@keyframes plasmaCardFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotateX(0deg) rotateY(0deg) rotateZ(0deg);
+  }
+  50% {
+    transform: translate3d(0, -3px, 0) rotateX(1deg) rotateY(-0.7deg) rotateZ(0.55deg);
+  }
+}
+
+@keyframes plasmaShadowPulse {
+  0%,
+  100% {
+    transform: scale(1) translate3d(0, 0, 0);
+    opacity: 0.34;
+  }
+  50% {
+    transform: scale(0.96) translate3d(0, 2px, 0);
+    opacity: 0.24;
+  }
+}
+
+@keyframes plasmaAtmosphereBreath {
+  0%,
+  100% {
+    opacity: 0.22;
+  }
+  50% {
+    opacity: 0.38;
+  }
+}
+
+@keyframes plasmaWaterShimmer {
+  0%,
+  100% {
+    opacity: 0.12;
+    transform: translate3d(-4px, 0, 0);
+  }
+  50% {
+    opacity: 0.24;
+    transform: translate3d(4px, 0, 0);
+  }
+}
+
+@keyframes cardWaveSweep {
+  0% {
+    transform: translate3d(-120%, -15%, 0) rotate(-18deg);
+  }
+  100% {
+    transform: translate3d(140%, 15%, 0) rotate(-18deg);
+  }
+}
+
+@keyframes cardBorderOrbit {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+#top .animate-card-float {
+  animation: plasmaCardFloat 7.5s ease-in-out infinite;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+#top .animate-shadow-pulse {
+  animation: plasmaShadowPulse 7.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+#top .animate-atmosphere {
+  animation: plasmaAtmosphereBreath 15s ease-in-out infinite;
+  will-change: opacity;
+}
+
+#top .animate-water-shimmer {
+  animation: plasmaWaterShimmer 6.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+#top .card-border-mask {
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+#top .card-wave-active {
+  animation: cardWaveSweep 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform;
+}
+
+#top .card-border-orbit {
+  animation: cardBorderOrbit 4.5s linear infinite;
+  will-change: transform;
+}
+
+#top .landscape-mask {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.55) 14%, #000000 30%);
+  mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.55) 14%, #000000 30%);
+}
+
+#top .p1-reveal {
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1), transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+#top .p1-reveal.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #top .animate-card-float,
+  #top .animate-shadow-pulse,
+  #top .animate-atmosphere,
+  #top .animate-water-shimmer,
+  #top .card-wave-active,
+  #top .card-border-orbit {
+    animation: none !important;
+    transform: none !important;
+  }
+
+  #top .p1-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
+
+/* ============================================================================
+   Mobile-Only Workspace & App Overrides (<= 768px and <= 480px)
+   Desktop (> 768px) remains 100% untouched.
+   ============================================================================ */
+@media (max-width: 768px) {
+  html,
+  body,
+  #app {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  .cb-input,
+  select.cb-input,
+  input[type="email"],
+  input[type="password"],
+  input[type="text"],
+  input[type="number"],
+  input[type="date"] {
+    min-height: 44px;
+    font-size: 16px !important;
+  }
+
+  .cb-btn,
+  button[type="submit"],
+  #cb-choose-file-btn,
+  #ct-copy-hash-btn {
+    min-height: 44px;
+  }
+
+  #cb-mode-btns {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  #cb-ai-upload-card section {
+    padding: 16px;
+  }
+
+  #cb-choose-file-btn {
+    width: 100%;
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .cb-pane table,
+  main table {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .cb-shell-main,
+  main {
+    padding-bottom: calc(80px + env(safe-area-inset-bottom));
+  }
+
+  .cb-sheet-panel {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  #ct-verify-form {
+    flex-direction: column;
+  }
+
+  #ct-verify-form button {
+    width: 100%;
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 480px) {
+  .cb-pane {
+    padding: 14px;
+  }
+
+  .cb-kpi-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  h1 {
+    font-size: clamp(1.35rem, 6vw, 1.85rem);
+  }
+}
