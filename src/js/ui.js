@@ -51,6 +51,7 @@ const SVG_PATHS = {
   users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
   mail: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
   x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  menu: '<line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/>',
 };
 
 export function icon(name, size = 16, cls = '', strokeWidth = 2) {
@@ -216,7 +217,7 @@ export function gaugeHtml(score, deltaPoints) {
       </svg>
       <div class="absolute inset-x-0 bottom-0 grid justify-items-center gap-0.5">
         <p class="flex items-center gap-1.5">
-          <b class="text-[34px] font-semibold leading-none tracking-[-0.035em]">${hasScore ? score : ''}</b>
+          <b class="text-[34px] font-semibold leading-none tracking-[-0.035em]">${hasScore ? score : '—'}</b>
           ${hasScore && Number.isFinite(deltaPoints) ? `<span class="cb-delta ${deltaPoints < 0 ? 'is-down' : ''}">${icon('arrowUp', 12, '', 2.4)}${deltaPoints >= 0 ? '+' : '−'}${Math.abs(deltaPoints)}</span>` : ''}
         </p>
         <small class="cb-faint text-xs">of 100 peer-relative</small>
@@ -393,91 +394,158 @@ export function openSheet({ title, bodyHtml, footerHtml = '', onMount }) {
   return close;
 }
 
+export function renderPublicHeaderHtml({ activeRoute = '', isAuthenticated = false } = {}) {
+  const navItems = [
+    { id: 'methodology', label: 'Methodology' },
+    { id: 'directory', label: 'Directory' },
+    { id: 'verify', label: 'Verification' },
+  ];
+  const linksHtml = navItems
+    .map((item) => {
+      const active = activeRoute === item.id;
+      return `<button type="button" data-nav="${item.id}" ${active ? 'aria-current="page" style="color:var(--ct-ink);font-weight:600;"' : ''} class="ct-nav-link">${esc(item.label)}</button>`;
+    })
+    .join('');
+
+  return `
+    <header class="ct-nav-header">
+      <div class="ct-container ct-nav-inner">
+        <button type="button" data-nav="landing" class="ct-brand" aria-label="CarbonTrack home">
+          <span class="ct-brand-mark" aria-hidden="true">${icon('leaf', 15)}</span>
+          <span>CarbonTrack</span>
+        </button>
+
+        <nav class="ct-nav-links" aria-label="Public navigation">
+          ${linksHtml}
+        </nav>
+
+        <div class="ct-nav-actions">
+          <button type="button" data-nav="${isAuthenticated ? 'dashboard' : 'landing'}" class="ct-btn ct-btn-primary">
+            ${isAuthenticated ? 'Open Dashboard →' : 'Sign In'}
+          </button>
+        </div>
+
+        <button type="button" id="ct-pub-mobile-btn" class="ct-mobile-toggle" aria-expanded="false" aria-controls="ct-pub-mobile-drawer" aria-label="Toggle navigation menu">
+          ${icon('menu', 19)}
+        </button>
+      </div>
+
+      <div id="ct-pub-mobile-drawer" class="ct-mobile-drawer">
+        ${linksHtml}
+        <button type="button" data-nav="${isAuthenticated ? 'dashboard' : 'landing'}" class="ct-btn ct-btn-primary" style="width:100%;margin-top:6px;">
+          ${isAuthenticated ? 'Open Dashboard →' : 'Sign In'}
+        </button>
+      </div>
+    </header>
+  `;
+}
+
+export function bindPublicHeader(root) {
+  if (!root) return;
+  const toggleBtn = root.querySelector('#ct-pub-mobile-btn');
+  const drawer = root.querySelector('#ct-pub-mobile-drawer');
+  if (toggleBtn && drawer) {
+    toggleBtn.addEventListener('click', () => {
+      const open = drawer.classList.toggle('is-open');
+      toggleBtn.setAttribute('aria-expanded', String(open));
+    });
+    drawer.querySelectorAll('[data-nav]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        drawer.classList.remove('is-open');
+        toggleBtn.setAttribute('aria-expanded', 'false');
+      });
+    });
+    window.addEventListener(
+      'keydown',
+      (e) => {
+        if (e.key === 'Escape' && drawer.classList.contains('is-open')) {
+          drawer.classList.remove('is-open');
+          toggleBtn.setAttribute('aria-expanded', 'false');
+          toggleBtn.focus();
+        }
+      },
+      { passive: true }
+    );
+  }
+}
+
 export function renderSiteFooterHtml() {
   return `
-    <footer class="bg-surface border-t border-outline-variant mt-auto">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-12">
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-8 pb-10 border-b border-outline-variant">
-          <div class="md:col-span-5 flex flex-col gap-3.5">
-            <button type="button" data-foot-home class="flex items-center gap-2.5 self-start cursor-pointer">
-              <span class="w-7 h-7 rounded-sm bg-primary text-on-primary flex items-center justify-center">
-                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">eco</span>
-              </span>
-              <span class="font-headline text-title-lg text-on-surface tracking-tight">CarbonTrack</span>
+    <footer class="ct-footer-advanced mt-auto">
+      <div class="ct-container">
+        <div class="ct-footer-grid">
+          <div>
+            <button type="button" data-foot-home class="ct-brand">
+              <span class="ct-brand-mark" aria-hidden="true">${icon('leaf', 15)}</span>
+              <span>CarbonTrack</span>
             </button>
-            <p class="font-body text-body-md text-on-surface-variant max-w-sm text-pretty">
-              Traceable Scope 3 Category 4 and Category 9 logistics emissions accounting for small and mid-sized suppliers selling to enterprise procurement teams.
+            <p class="ct-footer-desc">
+              Deterministic Scope 3 Category 4 &amp; 9 transport emissions reporting for SME suppliers and enterprise procurement teams.
             </p>
-            <div class="flex flex-wrap items-center gap-2 pt-1 font-mono text-mono-sm text-on-surface-variant">
-              <span>GLEC Framework v3</span>
-              <span aria-hidden="true">·</span>
-              <span>ISO 14083</span>
-              <span aria-hidden="true">·</span>
-              <span>SHA-256 Sealed</span>
+            <div class="ct-status-pill">
+              <span class="ct-status-dot" aria-hidden="true"></span>
+              <span>GLEC v3 · ISO 14083 · SHA-256 Sealed</span>
             </div>
           </div>
 
-          <div class="md:col-span-2 flex flex-col gap-3">
-            <h2 class="font-label text-label-sm text-on-surface tracking-wide">Platform</h2>
-            <ul class="flex flex-col gap-2 font-body text-body-md text-on-surface-variant">
-              <li><button type="button" data-foot-dash class="hover:text-on-surface hover:underline transition-colors cursor-pointer text-left">SME Dashboard</button></li>
-              <li><button type="button" data-foot-nav="add-shipment" class="hover:text-on-surface hover:underline transition-colors cursor-pointer text-left">AI Receipt Ingestion</button></li>
-              <li><button type="button" data-foot-nav="shipments" class="hover:text-on-surface hover:underline transition-colors cursor-pointer text-left">Freight Ledger</button></li>
-              <li><button type="button" data-foot-nav="simulator" class="hover:text-on-surface hover:underline transition-colors cursor-pointer text-left">Mode Simulator</button></li>
-              <li><button type="button" data-foot-nav="reports" class="hover:text-on-surface hover:underline transition-colors cursor-pointer text-left">Traceable Reports</button></li>
+          <div class="ct-footer-col">
+            <h4>Platform</h4>
+            <ul class="ct-footer-col-list">
+              <li><button type="button" data-foot-dash class="ct-footer-link">SME Dashboard</button></li>
+              <li><button type="button" data-foot-nav="add-shipment" class="ct-footer-link">Receipt Ingestion</button></li>
+              <li><button type="button" data-foot-nav="shipments" class="ct-footer-link">Freight Ledger</button></li>
+              <li><button type="button" data-foot-nav="simulator" class="ct-footer-link">Mode Simulator</button></li>
+              <li><button type="button" data-foot-nav="reports" class="ct-footer-link">Traceable Reports</button></li>
             </ul>
           </div>
 
-          <div class="md:col-span-2 flex flex-col gap-3">
-            <h2 class="font-label text-label-sm text-on-surface tracking-wide">Trust &amp; Standards</h2>
-            <ul class="flex flex-col gap-2 font-body text-body-md text-on-surface-variant">
-              <li><button type="button" data-foot-nav="methodology" class="hover:text-on-surface hover:underline transition-colors cursor-pointer text-left">Methodology</button></li>
-              <li><button type="button" data-foot-verify class="hover:text-on-surface hover:underline transition-colors cursor-pointer text-left">Verify Document</button></li>
-              <li><button type="button" data-foot-nav="directory" class="hover:text-on-surface hover:underline transition-colors cursor-pointer text-left">Supplier Directory</button></li>
-              <li><button type="button" data-foot-privacy class="hover:text-on-surface hover:underline transition-colors cursor-pointer text-left">Data Privacy</button></li>
+          <div class="ct-footer-col">
+            <h4>Trust &amp; Standards</h4>
+            <ul class="ct-footer-col-list">
+              <li><button type="button" data-foot-nav="methodology" class="ct-footer-link">Methodology</button></li>
+              <li><button type="button" data-foot-verify class="ct-footer-link">Verify Document</button></li>
+              <li><button type="button" data-foot-nav="directory" class="ct-footer-link">Supplier Directory</button></li>
+              <li><button type="button" data-foot-privacy class="ct-footer-link">Data Privacy</button></li>
             </ul>
           </div>
 
-          <div class="md:col-span-3 flex flex-col gap-3">
-            <h2 class="font-label text-label-sm text-on-surface tracking-wide">Buyer Verification</h2>
-            <p class="font-body text-body-sm text-on-surface-variant">
+          <div class="ct-footer-col">
+            <h4>Buyer Verification</h4>
+            <p style="font-size:12.5px;line-height:1.5;color:rgba(255,255,255,0.68);margin:0 0 12px;">
               Confirm any supplier PDF report hash against our cryptographic ledger in one click.
             </p>
-            <div class="flex flex-wrap gap-2 pt-1">
-              <button type="button" data-foot-verify class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-primary text-on-primary font-label text-label-md hover:bg-primary-hover transition-colors cursor-pointer whitespace-nowrap">
-                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">verified</span>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" data-foot-verify class="ct-btn" style="background:#10B981;color:#042419;border:none;font-weight:600;">
+                ${icon('shieldCheck', 15)}
                 <span>Verify Hash</span>
               </button>
-              <button type="button" data-foot-nav="register" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded border border-outline bg-surface text-on-surface hover:bg-surface-container font-label text-label-md transition-colors cursor-pointer whitespace-nowrap">
+              <button type="button" data-foot-nav="register" class="ct-btn" style="background:rgba(255,255,255,0.08);color:#FFFFFF;border:1px solid rgba(255,255,255,0.18);">
                 <span>Create Account</span>
               </button>
             </div>
           </div>
         </div>
 
-        <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p class="font-body text-body-sm text-on-surface-variant">© ${new Date().getFullYear()} CarbonTrack. Traceable SME supply chain carbon reporting.</p>
-          <div class="flex items-center gap-6 font-body text-body-sm text-on-surface-variant">
-            <span>Not a third-party certification audit</span>
-            <span aria-hidden="true">·</span>
-            <button type="button" data-foot-nav="methodology" class="hover:text-on-surface transition-colors cursor-pointer">±12% Uncertainty Spec</button>
-          </div>
+        <div class="ct-footer-bottom">
+          <span>© ${new Date().getFullYear()} CarbonTrack. Traceable SME supply chain carbon reporting.</span>
+          <span>
+            Not a third-party certification audit ·
+            <button type="button" data-foot-nav="methodology" class="ct-footer-link" style="display:inline;font-size:12.5px;text-decoration:underline;">±12% Uncertainty Spec</button>
+          </span>
         </div>
       </div>
     </footer>
-    <div id="ct-privacy-modal" class="hidden fixed inset-0 z-50 bg-slate/40 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="footer-privacy-title">
-      <div class="bg-surface border border-outline-variant rounded-md max-w-md w-full p-6 shadow-md flex flex-col gap-4">
-        <div class="flex items-center justify-between">
-          <h2 id="footer-privacy-title" class="font-title text-title-lg text-on-surface">Data Privacy &amp; Document Provenance</h2>
-          <button type="button" data-close-privacy aria-label="Close privacy dialog" class="text-on-surface-variant hover:text-on-surface cursor-pointer">
-            <span class="material-symbols-outlined text-[20px]">close</span>
-          </button>
+    <div id="ct-privacy-modal" class="ct-modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="footer-privacy-title">
+      <div class="ct-modal" style="max-width:440px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:12px;border-bottom:1px solid rgba(0,0,0,0.08);">
+          <h2 id="footer-privacy-title" style="margin:0;font-size:17px;font-weight:600;color:#0A0A0A;">Data Privacy &amp; Document Provenance</h2>
+          <button type="button" data-close-privacy aria-label="Close privacy dialog" class="ct-close-btn">${icon('x', 18)}</button>
         </div>
-        <p class="font-body text-body-md text-on-surface-variant">
-          CarbonTrack persists your workspace ledger locally in your browser session and extracts uploaded freight invoices statelessly. Public supplier profiles expose only aggregated Scope 3 emissions intensity and SHA-256 report verification hashes.
+        <p style="margin:14px 0 0;font-size:13.5px;line-height:1.6;color:#4B5563;">
+          CarbonTrack stores your organization's freight ledger inside its isolated workspace and parses uploaded carrier receipts without exposing raw commercial invoices publicly. Public supplier profiles publish only aggregated Scope 3 intensity benchmarks and SHA-256 verification hashes.
         </p>
-        <div class="flex justify-end">
-          <button type="button" data-close-privacy class="px-4 py-2 rounded bg-primary text-on-primary font-label text-label-md hover:bg-primary-hover cursor-pointer">Close</button>
+        <div style="display:flex;justify-content:flex-end;margin-top:18px;">
+          <button type="button" data-close-privacy class="ct-btn ct-btn-primary">Close</button>
         </div>
       </div>
     </div>
@@ -500,11 +568,28 @@ export function bindSiteFooter(root) {
   root.querySelectorAll('[data-foot-verify]').forEach((btn) => {
     btn.addEventListener('click', () => openVerification());
   });
+
   const modal = root.querySelector('#ct-privacy-modal');
+  let prevFocus = null;
+  const closeModal = () => {
+    if (!modal || modal.classList.contains('is-hidden')) return;
+    modal.classList.add('is-hidden');
+    prevFocus?.focus?.();
+  };
   root.querySelector('[data-foot-privacy]')?.addEventListener('click', () => {
-    modal?.classList.remove('hidden');
+    prevFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    modal?.classList.remove('is-hidden');
+    modal?.querySelector('[data-close-privacy]')?.focus();
   });
   root.querySelectorAll('[data-close-privacy]').forEach((btn) => {
-    btn.addEventListener('click', () => modal?.classList.add('hidden'));
+    btn.addEventListener('click', closeModal);
+  });
+  modal?.addEventListener('click', (e) => {
+    if (e.target === modal) closeModal();
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal && !modal.classList.contains('is-hidden')) {
+      closeModal();
+    }
   });
 }

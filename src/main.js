@@ -1,16 +1,4 @@
-import { renderAddShipmentPage } from './js/pages/addShipmentPage.js';
-import { renderDashboardPage } from './js/pages/dashboardPage.js';
-import { renderDirectoryPage } from './js/pages/directoryPage.js';
 import { renderLandingPage } from './js/pages/landingPage.js';
-import { renderMethodologyPage } from './js/pages/methodologyPage.js';
-import { renderOnboardingPage } from './js/pages/onboardingPage.js';
-import { renderRegisterPage } from './js/pages/registerPage.js';
-import { renderReportsPage } from './js/pages/reportsPage.js';
-import { renderSettingsPage } from './js/pages/settingsPage.js';
-import { renderShipmentsListPage } from './js/pages/shipmentsListPage.js';
-import { renderSimulatorPage } from './js/pages/simulatorPage.js';
-import { renderSupplierProfilePage } from './js/pages/supplierProfilePage.js';
-import { renderVerificationPage } from './js/pages/verificationPage.js';
 import { getState, subscribeRoute } from './js/store.js';
 import { cleanupWorkspaceShell } from './js/workspaceShell.js';
 
@@ -30,31 +18,64 @@ const PAGE_TITLES = {
   settings: 'Workspace Settings | CarbonTrack',
 };
 
-const ROUTE_RENDERERS = {
-  landing: renderLandingPage,
-  register: renderRegisterPage,
-  onboarding: renderOnboardingPage,
-  dashboard: renderDashboardPage,
-  'add-shipment': renderAddShipmentPage,
-  shipments: renderShipmentsListPage,
-  simulator: renderSimulatorPage,
-  reports: renderReportsPage,
-  directory: renderDirectoryPage,
-  'supplier-profile': renderSupplierProfilePage,
-  verify: renderVerificationPage,
-  methodology: renderMethodologyPage,
-  settings: renderSettingsPage,
+const ROUTE_LOADERS = {
+  landing: () => Promise.resolve(renderLandingPage),
+  register: () => import('./js/pages/registerPage.js').then((m) => m.renderRegisterPage),
+  onboarding: () => import('./js/pages/onboardingPage.js').then((m) => m.renderOnboardingPage),
+  dashboard: () => import('./js/pages/dashboardPage.js').then((m) => m.renderDashboardPage),
+  'add-shipment': () => import('./js/pages/addShipmentPage.js').then((m) => m.renderAddShipmentPage),
+  shipments: () => import('./js/pages/shipmentsListPage.js').then((m) => m.renderShipmentsListPage),
+  simulator: () => import('./js/pages/simulatorPage.js').then((m) => m.renderSimulatorPage),
+  reports: () => import('./js/pages/reportsPage.js').then((m) => m.renderReportsPage),
+  directory: () => import('./js/pages/directoryPage.js').then((m) => m.renderDirectoryPage),
+  'supplier-profile': () =>
+    import('./js/pages/supplierProfilePage.js').then((m) => m.renderSupplierProfilePage),
+  verify: () => import('./js/pages/verificationPage.js').then((m) => m.renderVerificationPage),
+  methodology: () => import('./js/pages/methodologyPage.js').then((m) => m.renderMethodologyPage),
+  settings: () => import('./js/pages/settingsPage.js').then((m) => m.renderSettingsPage),
 };
 
 const rootEl = document.getElementById('app') || document.getElementById('root');
 
-function renderCurrentRoute(state) {
+const PROTECTED_ROUTES = new Set([
+  'dashboard',
+  'add-shipment',
+  'shipments',
+  'simulator',
+  'reports',
+  'settings',
+]);
+
+let activeRenderToken = 0;
+
+async function renderCurrentRoute(state) {
   if (!rootEl) return;
+  const renderToken = ++activeRenderToken;
   cleanupWorkspaceShell();
-  const route = state.route in ROUTE_RENDERERS ? state.route : 'landing';
+  let route = state.route in ROUTE_LOADERS ? state.route : 'landing';
+  if (PROTECTED_ROUTES.has(route) && !state.isAuthenticated) {
+    if (!state.authResolved) {
+      rootEl.innerHTML = '';
+      return;
+    }
+    route = 'landing';
+  }
   document.title = PAGE_TITLES[route] || PAGE_TITLES.landing;
-  const renderer = ROUTE_RENDERERS[route];
-  renderer(rootEl);
+
+  if (route === 'landing') {
+    renderLandingPage(rootEl);
+    return;
+  }
+
+  try {
+    const renderer = await ROUTE_LOADERS[route]();
+    if (renderToken !== activeRenderToken || !rootEl) return;
+    renderer(rootEl);
+  } catch (err) {
+    if (renderToken !== activeRenderToken) return;
+    console.error('Failed to load route module:', route, err);
+    renderLandingPage(rootEl);
+  }
 }
 
 subscribeRoute(renderCurrentRoute);

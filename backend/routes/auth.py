@@ -78,6 +78,8 @@ def login():
         return jsonify({'message': 'Invalid email or password.'}), 401
 
     org = db.session.get(Organization, user.organization_id)
+    if not org:
+        return jsonify({'message': 'Organization not found.'}), 404
     token = create_access_token(
         identity=user.id,
         additional_claims={'organization_id': org.id, 'role': user.role},
@@ -96,4 +98,11 @@ def me():
     if not user:
         return jsonify({'message': 'User not found.'}), 404
     org = db.session.get(Organization, org_id)
+    if not org:
+        return jsonify({'message': 'Organization not found.'}), 404
     return jsonify(_serialize_auth_payload(user, org)), 200
+
+
+@auth_bp.post('/logout')
+def logout_route():
+    return jsonify({'ok': True}), 200

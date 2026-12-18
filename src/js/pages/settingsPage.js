@@ -44,22 +44,29 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 export function renderSettingsPage(container) {
   let tab = 'profile';
   const orgInit = getState().organization;
+  const defaultNotify = { ai: true, reports: true, alerts: true, digest: false };
 
   let saved = {
-    ownerName: orgInit.ownerName,
-    email: orgInit.email,
-    companyName: orgInit.companyName,
-    industry: orgInit.industry,
-    location: orgInit.location,
-    notify: { ai: true, reports: true, alerts: true, digest: false },
+    ownerName: orgInit.ownerName || (orgInit.email ? orgInit.email.split('@')[0] : ''),
+    email: orgInit.email || '',
+    companyName: orgInit.companyName || '',
+    industry: orgInit.industry || '',
+    location: orgInit.location || '',
+    notify: { ...defaultNotify, ...(orgInit.notifyPrefs || {}) },
   };
   let draft = structuredClone(saved);
   let errs = {};
 
-  let mates = [];
+  let mates =
+    Array.isArray(orgInit.teamMembers) && orgInit.teamMembers.length > 0
+      ? structuredClone(orgInit.teamMembers)
+      : orgInit.email
+        ? [{ name: saved.ownerName || orgInit.email, email: orgInit.email, role: 'Owner', hue: 152, pending: false }]
+        : [];
   let inviteEmail = '';
   let inviteRole = 'Logistics Manager';
   let invErr = null;
+  let saving = false;
 
   mountWorkspaceShell(container, {
     activeRoute: 'settings',
@@ -85,6 +92,7 @@ export function renderSettingsPage(container) {
       const tabsWrap = contentEl.querySelector('#cb-set-tabs-wrap');
       const panelEl = contentEl.querySelector('#cb-set-panel');
       const dirtyBar = contentEl.querySelector('#cb-set-dirty-bar');
+      const saveBtn = contentEl.querySelector('#cb-set-save');
 
       function syncDirtyBar() {
         const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
@@ -176,9 +184,9 @@ export function renderSettingsPage(container) {
               </header>
 
               <div class="flex items-center gap-3.5">
-                <div id="cb-set-av-wrap">${avatarHtml(initialsOf(draft.ownerName), 152, 56)}</div>
+                <div id="cb-set-av-wrap">${avatarHtml(initialsOf(draft.ownerName) || 'CT', 152, 56)}</div>
                 <span class="grid min-w-0">
-                  <b id="cb-set-name-preview" class="truncate text-[16px] font-semibold">${esc(draft.ownerName)}</b>
+                  <b id="cb-set-name-preview" class="truncate text-[16px] font-semibold">${esc(draft.ownerName || 'Workspace Owner')}</b>
                   <small class="cb-faint text-[12.5px]">Owner · ${esc(saved.companyName)}</small>
                 </span>
               </div>
@@ -190,8 +198,7 @@ export function renderSettingsPage(container) {
                 </label>
                 <label class="grid gap-1.5">
                   <span class="cb-muted text-[12.5px] font-semibold">Work Email</span>
-                  <input id="cb-set-email" type="email" class="cb-input" value="${esc(draft.email)}"/>
-                  ${errs.email ? `<span class="text-xs font-semibold text-[var(--cb-down)]">${esc(errs.email)}</span>` : ''}
+                  <input id="cb-set-email" type="email" readonly class="cb-input opacity-75 cursor-not-allowed" value="${esc(draft.email)}" title="Account login email"/>
                 </label>
               </div>
             </section>
@@ -213,7 +220,7 @@ export function renderSettingsPage(container) {
               <div class="border-t border-[var(--cb-line)] pt-4 flex flex-wrap items-center justify-between gap-4">
                 <span class="grid gap-px">
                   <b class="font-semibold">Color Palette</b>
-                  <small class="cb-faint text-[12.5px]">Choose Sage (CarbonTrack default), Mono, Pastel, or Ocean.</small>
+                  <small class="cb-faint text-[12.5px]">Choose Mono (CarbonTrack default), Pastel, Ocean, or Sage.</small>
                 </span>
                 <div id="cb-set-palette-wrap"></div>
               </div>
@@ -225,12 +232,8 @@ export function renderSettingsPage(container) {
             draft.ownerName = e.target.value;
             const prev = panelEl.querySelector('#cb-set-name-preview');
             const avWrap = panelEl.querySelector('#cb-set-av-wrap');
-            if (prev) prev.textContent = draft.ownerName;
-            if (avWrap) avWrap.innerHTML = avatarHtml(initialsOf(draft.ownerName), 152, 56);
-            syncDirtyBar();
-          });
-          panelEl.querySelector('#cb-set-email')?.addEventListener('input', (e) => {
-            draft.email = e.target.value;
+            if (prev) prev.textContent = draft.ownerName || 'Workspace Owner';
+            if (avWrap) avWrap.innerHTML = avatarHtml(initialsOf(draft.ownerName) || 'CT', 152, 56);
             syncDirtyBar();
           });
         } else if (tab === 'organization') {
@@ -252,7 +255,7 @@ export function renderSettingsPage(container) {
                   <span class="cb-muted text-[12.5px] font-semibold">Industry Cohort</span>
                   <select id="cb-set-ind" class="cb-input">
                     <option value="" ${draft.industry ? '' : 'selected'} disabled>Select industry</option>
-                    ${['Furniture & Wood', 'Textile', 'Automotive Components', 'Steel', 'Logistics']
+                    ${['Furniture & Wood', 'Textile', 'Automotive Components', 'Steel', 'Logistics', 'Other']
                       .map((opt) => `<option value="${esc(opt)}" ${draft.industry === opt ? 'selected' : ''}>${esc(opt)}</option>`)
                       .join('')}
                   </select>
@@ -287,7 +290,7 @@ export function renderSettingsPage(container) {
 
               <div class="divide-y divide-[var(--cb-line)]">
                 ${NOTIFY_ITEMS.map((item) => {
-                  const on = draft.notify[item.id];
+                  const on = Boolean(draft.notify[item.id]);
                   return `
                     <div class="py-3.5 first:pt-0 last:pb-0 flex items-center justify-between gap-4">
                       <span class="grid gap-0.5">
@@ -316,7 +319,7 @@ export function renderSettingsPage(container) {
             <section class="cb-pane cb-land grid gap-4 p-5 sm:p-6" style="--cb-i:0">
               <header>
                 <h2 class="text-[17px] font-semibold">Workspace Team</h2>
-                <p class="cb-faint mt-0.5 text-[13px]">${mates.length} team members</p>
+                <p class="cb-faint mt-0.5 text-[13px]">${mates.length} team ${mates.length === 1 ? 'member' : 'members'}</p>
               </header>
 
               <form id="cb-team-invite-form" novalidate class="grid gap-2.5 sm:grid-cols-[minmax(0,1fr)_minmax(0,190px)_auto] sm:items-start">
@@ -343,7 +346,7 @@ export function renderSettingsPage(container) {
                     ${
                       m.pending
                         ? `<span class="cb-well grid h-9 w-9 place-items-center rounded-full">${icon('mail', 16)}</span>`
-                        : avatarHtml(initialsOf(m.name) || 'TM', m.hue, 36)
+                        : avatarHtml(initialsOf(m.name) || 'TM', m.hue || 152, 36)
                     }
                     <span class="grid min-w-0 flex-1 basis-[180px]">
                       <b class="truncate font-semibold">
@@ -382,7 +385,7 @@ export function renderSettingsPage(container) {
           panelEl.querySelector('#cb-inv-role')?.addEventListener('change', (e) => {
             inviteRole = e.target.value;
           });
-          panelEl.querySelector('#cb-team-invite-form')?.addEventListener('submit', (e) => {
+          panelEl.querySelector('#cb-team-invite-form')?.addEventListener('submit', async (e) => {
             e.preventDefault();
             const v = inviteEmail.trim().toLowerCase();
             if (!EMAIL_RE.test(v)) {
@@ -396,18 +399,30 @@ export function renderSettingsPage(container) {
               return;
             }
             invErr = null;
-            mates = [...mates, { name: v, email: v, role: inviteRole, hue: 40 + mates.length * 47, pending: true }];
-            inviteEmail = '';
-            toast(`Invitation sent to ${v}`);
-            renderPanel();
+            const nextMates = [...mates, { name: v, email: v, role: inviteRole, hue: 40 + mates.length * 47, pending: true }];
+            try {
+              await updateOrganization({ teamMembers: nextMates });
+              mates = nextMates;
+              inviteEmail = '';
+              toast(`Invitation saved for ${v}`);
+              renderPanel();
+            } catch (err) {
+              toast(err?.message || 'Unable to save team member');
+            }
           });
           panelEl.querySelectorAll('[data-remove-mate]').forEach((btn) => {
-            btn.addEventListener('click', () => {
+            btn.addEventListener('click', async () => {
               const em = btn.dataset.removeMate;
               const removed = mates.find((x) => x.email === em);
-              mates = mates.filter((x) => x.email !== em);
-              if (removed) toast(`Removed ${removed.name}`);
-              renderPanel();
+              const nextMates = mates.filter((x) => x.email !== em);
+              try {
+                await updateOrganization({ teamMembers: nextMates });
+                mates = nextMates;
+                if (removed) toast(`Removed ${removed.name}`);
+                renderPanel();
+              } catch (err) {
+                toast(err?.message || 'Unable to remove team member');
+              }
             });
           });
         }
@@ -421,34 +436,48 @@ export function renderSettingsPage(container) {
         syncDirtyBar();
       });
 
-      contentEl.querySelector('#cb-set-save')?.addEventListener('click', () => {
+      saveBtn?.addEventListener('click', async () => {
+        if (saving) return;
         const nextErrs = {};
-        if (!EMAIL_RE.test(draft.email.trim())) nextErrs.email = 'Enter a valid email address';
         if (!draft.companyName.trim()) nextErrs.companyName = 'Organization name is required';
         errs = nextErrs;
-        if (nextErrs.email || nextErrs.companyName) {
-          tab = nextErrs.email ? 'profile' : 'organization';
+        if (nextErrs.companyName) {
+          tab = 'organization';
           toast('Please check highlighted fields');
           renderTabs();
           renderPanel();
           return;
         }
-        saved = structuredClone({
-          ...draft,
-          ownerName: draft.ownerName.trim(),
-          email: draft.email.trim(),
-          companyName: draft.companyName.trim(),
-        });
-        draft = structuredClone(saved);
-        updateOrganization({
-          ownerName: saved.ownerName,
-          email: saved.email,
-          companyName: saved.companyName,
-          industry: saved.industry,
-          location: saved.location,
-        });
-        toast('Workspace settings saved');
-        renderSettingsPage(container);
+        saving = true;
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Saving...';
+        try {
+          const cleanOwner = draft.ownerName.trim();
+          const cleanCompany = draft.companyName.trim();
+          await updateOrganization({
+            ownerName: cleanOwner,
+            companyName: cleanCompany,
+            industry: draft.industry,
+            location: draft.location.trim(),
+            notifyPrefs: draft.notify,
+          });
+          saved = structuredClone({
+            ...draft,
+            ownerName: cleanOwner,
+            companyName: cleanCompany,
+            location: draft.location.trim(),
+          });
+          draft = structuredClone(saved);
+          toast('Workspace settings saved');
+          renderPanel();
+          syncDirtyBar();
+        } catch (err) {
+          toast(err?.message || 'Failed to save workspace settings');
+        } finally {
+          saving = false;
+          saveBtn.disabled = false;
+          saveBtn.textContent = 'Save';
+        }
       });
 
       contentEl.querySelector('#cb-set-back')?.addEventListener('click', () => goBack('dashboard'));

@@ -1,12 +1,16 @@
-"""Flask application factory and MySQL/JWT/CORS/Blueprint initialization."""
+"""Flask application factory and MySQL/SQLite/JWT/CORS/Blueprint initialization."""
 
 import os
+from pathlib import Path
+import re
+import ssl
 from urllib.parse import parse_qs, urlencode, urlsplit, urlunsplit
 
 from dotenv import load_dotenv
 from flask import Flask, jsonify
 from flask_cors import CORS
 from flask_jwt_extended import JWTManager
+from sqlalchemy import create_engine, text
 from sqlalchemy.exc import SQLAlchemyError
 
 from models import EmissionFactor, db
@@ -27,30 +31,81 @@ _DEFAULT_FACTORS = (
     ('Air-Air Freight', 'Air', 'Air Freight', '0.6000'),
 )
 
+_SSL_HOSTS = (
+    'aivencloud.com',
+    'psdb.cloud',
+    'tidbcloud.com',
+    'railway.app',
+    'rlwy.net',
+    'rds.amazonaws.com',
+)
+
+
+def _build_ssl_context(verify: bool = False) -> ssl.SSLContext:
+    ctx = ssl.create_default_context()
+    if not verify:
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
+    return ctx
+
 
 def _normalize_mysql_url(raw_url: str) -> tuple[str, dict]:
-    """Normalize mysql:// -> mysql+pymysql:// and translate ssl-mode query params for PyMySQL."""
+    """Normalize mysql URLs to mysql+pymysql:// and translate SSL query params for PyMySQL."""
     url = raw_url.strip()
-    if url.startswith('mysql://'):
-        url = 'mysql+pymysql://' + url[len('mysql://'):]
+    for prefix in ('mysql://', 'mysql+mysqlconnector://', 'mysql+mysqldb://', 'pymysql://'):
+        if url.startswith(prefix):
+            url = 'mysql+pymysql://' + url[len(prefix):]
+            break
 
     parts = urlsplit(url)
     query = parse_qs(parts.query, keep_blank_values=True)
     connect_args: dict = {}
 
+    if url.startswith('mysql+pymysql://'):
+        connect_args['connect_timeout'] = 5
+
     ssl_param = (
         query.pop('ssl-mode', [None])[0]
         or query.pop('ssl_mode', [None])[0]
+        or query.pop('sslmode', [None])[0]
         or query.pop('ssl', [None])[0]
+        or query.pop('tls', [None])[0]
     )
-    if ssl_param and str(ssl_param).lower() not in ('disabled', 'false', '0', 'off'):
-        connect_args['ssl'] = {'check_hostname': False}
-    elif any(host_hint in (parts.hostname or '') for host_hint in ('aivencloud.com', 'psdb.cloud', 'tidbcloud.com')):
-        connect_args['ssl'] = {'check_hostname': False}
+    if ssl_param is not None:
+        val = str(ssl_param).strip().lower()
+        if val in ('verify_identity', 'verify-identity', 'verify_ca', 'verify-ca', 'verify-full'):
+            connect_args['ssl'] = _build_ssl_context(verify=True)
+        elif val not in ('disabled', 'false', '0', 'off', 'no'):
+            connect_args['ssl'] = _build_ssl_context(verify=False)
+    elif any(host_hint in (parts.hostname or '').lower() for host_hint in _SSL_HOSTS):
+        connect_args['ssl'] = _build_ssl_context(verify=False)
 
     clean_query = urlencode(query, doseq=True)
     clean_url = urlunsplit((parts.scheme, parts.netloc, parts.path, clean_query, parts.fragment))
     return clean_url, connect_args
+
+
+def _fallback_sqlite_uri() -> str:
+    """Return a writable SQLite path (/tmp on serverless, backend/carbontrack.db locally)."""
+    if os.getenv('VERCEL') or not os.access(Path(__file__).resolve().parent, os.W_OK):
+        db_path = Path('/tmp/carbontrack.db')
+    else:
+        db_path = Path(__file__).resolve().parent / 'carbontrack.db'
+    return f'sqlite:///{db_path.as_posix()}'
+
+
+def _can_connect_database(uri: str, connect_args: dict) -> tuple[bool, str]:
+    try:
+        kwargs: dict = {'pool_pre_ping': True}
+        if connect_args:
+            kwargs['connect_args'] = connect_args
+        engine = create_engine(uri, **kwargs)
+        with engine.connect() as conn:
+            conn.execute(text('SELECT 1'))
+        engine.dispose()
+        return True, ''
+    except Exception as exc:
+        return False, str(getattr(exc, 'orig', exc))
 
 
 def create_app(test_config: dict | None = None) -> Flask:
@@ -60,23 +115,46 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     raw_db_url = os.getenv('DATABASE_URL', '').strip()
     connect_args: dict = {}
+    db_status = {
+        'configured': bool(raw_db_url),
+        'dialect': 'sqlite',
+        'fallback': False,
+        'warning': '',
+    }
+
     if test_config and 'SQLALCHEMY_DATABASE_URI' in test_config:
         app.config['SQLALCHEMY_DATABASE_URI'] = test_config['SQLALCHEMY_DATABASE_URI']
+        db_status['dialect'] = 'sqlite' if 'sqlite' in str(test_config['SQLALCHEMY_DATABASE_URI']) else 'mysql'
     elif os.getenv('TESTING'):
         if raw_db_url:
             clean_url, connect_args = _normalize_mysql_url(raw_db_url)
             app.config['SQLALCHEMY_DATABASE_URI'] = clean_url
+            db_status['dialect'] = 'mysql'
         else:
             app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///:memory:'
-    else:
-        if raw_db_url:
-            clean_url, connect_args = _normalize_mysql_url(raw_db_url)
+            db_status['dialect'] = 'sqlite'
+    elif raw_db_url:
+        clean_url, connect_args = _normalize_mysql_url(raw_db_url)
+        ok, err_detail = _can_connect_database(clean_url, connect_args)
+        if ok:
             app.config['SQLALCHEMY_DATABASE_URI'] = clean_url
+            db_status['dialect'] = 'mysql' if 'mysql' in clean_url else 'sql'
         else:
-            app.config['SQLALCHEMY_DATABASE_URI'] = 'mysql+pymysql://unconfigured/carbontrack'
+            app.logger.warning('MySQL unavailable (%s); falling back to SQLite storage.', err_detail)
+            app.config['SQLALCHEMY_DATABASE_URI'] = _fallback_sqlite_uri()
+            connect_args = {}
+            db_status['dialect'] = 'sqlite'
+            db_status['fallback'] = True
+            db_status['warning'] = f'MySQL unreachable ({err_detail}); using SQLite fallback.'
+    else:
+        app.config['SQLALCHEMY_DATABASE_URI'] = _fallback_sqlite_uri()
+        db_status['dialect'] = 'sqlite'
+        db_status['fallback'] = True
+        db_status['warning'] = 'DATABASE_URL not set; using local SQLite storage.'
 
     app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-    if not (test_config and 'sqlite' in str(test_config.get('SQLALCHEMY_DATABASE_URI', ''))):
+    is_sqlite = 'sqlite' in str(app.config['SQLALCHEMY_DATABASE_URI'])
+    if not is_sqlite:
         engine_opts: dict = {
             'pool_pre_ping': True,
             'pool_recycle': 280,
@@ -84,16 +162,25 @@ def create_app(test_config: dict | None = None) -> Flask:
         if connect_args:
             engine_opts['connect_args'] = connect_args
         app.config['SQLALCHEMY_ENGINE_OPTIONS'] = engine_opts
-    app.config['JWT_SECRET_KEY'] = os.getenv('JWT_SECRET_KEY', 'dev-change-me-in-production')
+
+    jwt_secret = os.getenv('JWT_SECRET_KEY', '').strip()
+    if not jwt_secret:
+        import secrets
+        jwt_secret = secrets.token_hex(32)
+    app.config['JWT_SECRET_KEY'] = jwt_secret
 
     if test_config:
         app.config.update(test_config)
 
     raw_origins = os.getenv(
         'FRONTEND_ORIGIN',
-        'https://carbon-track-ebon.vercel.app,https://carbon-track.vercel.app,http://localhost:5173,http://127.0.0.1:5173',
+        'https://carbon-track-ebon.vercel.app,https://carbon-track.vercel.app,http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173',
     )
-    allowed_origins = [o.strip() for o in raw_origins.split(',') if o.strip()]
+    allowed_origins: list = [o.strip() for o in raw_origins.split(',') if o.strip()]
+    allowed_origins.extend([
+        re.compile(r'^https://[a-z0-9-]+\.vercel\.app$'),
+        re.compile(r'^https://[a-z0-9-]+\.run\.app$'),
+    ])
     CORS(
         app,
         resources={r'/api/*': {'origins': allowed_origins}},
@@ -109,18 +196,6 @@ def create_app(test_config: dict | None = None) -> Flask:
     def ensure_db_configured_and_seeded():
         if test_config or schema_ready['done']:
             return None
-        if not os.getenv('DATABASE_URL', '').strip():
-            return (
-                jsonify(
-                    {
-                        'message': (
-                            'DATABASE_URL is not configured. '
-                            'Add a cloud MySQL DATABASE_URL in Vercel Environment Variables.'
-                        )
-                    }
-                ),
-                500,
-            )
         try:
             db.create_all()
             if EmissionFactor.query.count() == 0:
@@ -167,7 +242,17 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     @app.get('/api/health')
     def api_health():
-        return jsonify({'ok': True, 'dbConfigured': bool(os.getenv('DATABASE_URL', '').strip())}), 200
+        return (
+            jsonify(
+                {
+                    'ok': True,
+                    'dbConfigured': db_status['configured'],
+                    'dbDialect': db_status['dialect'],
+                    'dbFallback': db_status['fallback'],
+                }
+            ),
+            200,
+        )
 
     @app.get('/health')
     def health():

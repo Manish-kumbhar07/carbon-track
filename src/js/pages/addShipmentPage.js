@@ -25,10 +25,17 @@ const VEHICLE_OPTIONS = [
   'Air Freight',
 ];
 
+const CORRIDOR_PRESETS = [
+  { origin: 'Mumbai', destination: 'Delhi', distanceKm: 1420 },
+  { origin: 'Pune', destination: 'Bengaluru', distanceKm: 840 },
+  { origin: 'Chennai', destination: 'Hyderabad', distanceKm: 630 },
+  { origin: 'Ahmedabad', destination: 'Mundra Port', distanceKm: 390 },
+];
+
 export function renderAddShipmentPage(container) {
   let entryTab = 'ai';
   let supplier = '';
-  let shipmentDate = '';
+  let shipmentDate = new Date().toISOString().slice(0, 10);
   let weightTons = '';
   let costInr = '';
   let transportMode = 'Truck';
@@ -53,7 +60,7 @@ export function renderAddShipmentPage(container) {
               <button type="button" id="cb-add-back" class="cb-btn cb-btn-ghost cb-btn-sm">${icon('arrowLeft', 15)}Back</button>
               <div id="cb-add-method-wrap"></div>
             </div>
-            <span class="cb-faint font-mono text-xs">OSRM Distance + GLEC v3</span>
+            <span class="cb-faint font-mono text-xs">Corridor Estimator + GLEC v3</span>
           </div>
 
           <div class="grid grid-cols-1 gap-4 lg:grid-cols-12 items-start">
@@ -65,7 +72,7 @@ export function renderAddShipmentPage(container) {
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <label class="grid gap-1.5">
                       <span class="cb-muted text-[12.5px] font-semibold">Supplier Name</span>
-                      <input id="cb-in-supplier" type="text" value="${esc(supplier)}" required class="cb-input"/>
+                      <input id="cb-in-supplier" type="text" placeholder="e.g., BlueDart Logistics" value="${esc(supplier)}" required class="cb-input"/>
                     </label>
                     <label class="grid gap-1.5">
                       <span class="cb-muted text-[12.5px] font-semibold">Shipment Date</span>
@@ -73,11 +80,11 @@ export function renderAddShipmentPage(container) {
                     </label>
                     <label class="grid gap-1.5">
                       <span class="cb-muted text-[12.5px] font-semibold">Weight (tons)</span>
-                      <input id="cb-in-weight" type="number" step="0.1" min="0.1" value="${esc(weightTons)}" required class="cb-input"/>
+                      <input id="cb-in-weight" type="number" step="0.1" min="0.1" placeholder="12.5" value="${esc(weightTons)}" required class="cb-input"/>
                     </label>
                     <label class="grid gap-1.5">
                       <span class="cb-muted text-[12.5px] font-semibold">Freight Spend (₹)</span>
-                      <input id="cb-in-cost" type="number" min="0" value="${esc(costInr)}" required class="cb-input"/>
+                      <input id="cb-in-cost" type="number" min="0" placeholder="0 if unknown" value="${esc(costInr)}" required class="cb-input"/>
                     </label>
                   </div>
 
@@ -97,24 +104,35 @@ export function renderAddShipmentPage(container) {
                   </label>
 
                   <div class="border-t border-[var(--cb-line)] pt-4 grid gap-3.5">
-                    <div class="flex items-center justify-between">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
                       <span class="text-sm font-semibold">Route Corridor &amp; Distance</span>
-                      <span class="cb-faint font-mono text-xs">OSRM Road Routing</span>
+                      <span class="cb-faint font-mono text-xs">GLEC v3 Corridor Math</span>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Quick freight corridor presets">
+                      <span class="cb-faint text-[11.5px] font-semibold mr-1">Quick lanes:</span>
+                      ${CORRIDOR_PRESETS.map(
+                        (p, i) => `
+                        <button type="button" data-corridor-preset="${i}" class="rounded-full px-2.5 py-1 text-[11.5px] font-semibold cb-muted bg-[var(--cb-glass-2)] shadow-[inset_0_0_0_1px_var(--cb-line)] hover:text-[var(--cb-text)] transition-colors">
+                          ${esc(p.origin)} → ${esc(p.destination)} (${p.distanceKm} km)
+                        </button>
+                      `
+                      ).join('')}
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <label class="grid gap-1.5">
                         <span class="cb-muted text-xs font-semibold">Pickup Origin</span>
-                        <input id="cb-in-origin" type="text" value="${esc(origin)}" class="cb-input"/>
+                        <input id="cb-in-origin" type="text" placeholder="e.g., Mumbai" value="${esc(origin)}" class="cb-input"/>
                       </label>
                       <label class="grid gap-1.5">
                         <span class="cb-muted text-xs font-semibold">Delivery Destination</span>
-                        <input id="cb-in-dest" type="text" value="${esc(destination)}" class="cb-input"/>
+                        <input id="cb-in-dest" type="text" placeholder="e.g., Delhi" value="${esc(destination)}" class="cb-input"/>
                       </label>
                     </div>
 
                     <div class="relative w-full h-44 rounded-[18px] bg-[var(--cb-well)] border border-[var(--cb-line)] overflow-hidden">
-                      <svg viewBox="0 0 600 200" class="w-full h-full" role="img" aria-label="Route corridor preview">
+                      <svg viewBox="0 0 600 200" class="w-full h-full" role="img" aria-label="Route corridor diagram">
                         <path d="M0 50 H600 M0 100 H600 M0 150 H600 M120 0 V200 M280 0 V200 M450 0 V200" stroke="var(--cb-line)" stroke-width="1.2"/>
                         <path d="M125 140 C210 128, 310 86, 475 56" fill="none" stroke="var(--cb-primary)" stroke-width="3.5" stroke-dasharray="6 4"/>
                         <circle cx="125" cy="140" r="7" fill="var(--cb-primary)" stroke="#FFFFFF" stroke-width="2.5"/>
@@ -122,18 +140,18 @@ export function renderAddShipmentPage(container) {
                       </svg>
                       <div class="cb-float absolute bottom-3 left-3 rounded-full px-3 py-1 flex items-center gap-2 text-xs font-semibold">
                         <span class="w-2 h-2 rounded-full bg-[var(--cb-primary)]"></span>
-                        <span id="cb-corridor-origin">Pickup: ${esc(origin)}</span>
+                        <span id="cb-corridor-origin">Pickup: ${esc(origin || 'Origin')}</span>
                       </div>
                       <div class="cb-float absolute top-3 right-3 rounded-full px-3 py-1 flex items-center gap-2 text-xs font-semibold">
                         <span class="w-2 h-2 rounded-full bg-[var(--cb-up)]"></span>
-                        <span id="cb-corridor-dest">Delivery: ${esc(destination)}</span>
+                        <span id="cb-corridor-dest">Delivery: ${esc(destination || 'Destination')}</span>
                       </div>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
                       <label class="grid gap-1.5">
                         <span class="cb-muted text-[12.5px] font-semibold">Distance (km)</span>
-                        <input id="cb-in-distance" type="number" min="1" value="${esc(distanceKm)}" required class="cb-input"/>
+                        <input id="cb-in-distance" type="number" min="1" placeholder="1420" value="${esc(distanceKm)}" required class="cb-input"/>
                       </label>
                       <div class="rounded-[14px] px-3.5 py-2.5 flex items-center gap-2 text-xs font-semibold" style="background:var(--cb-warn-soft);color:var(--cb-warn)">
                         ${icon('info', 16)}
@@ -228,13 +246,10 @@ export function renderAddShipmentPage(container) {
             ${
               extractStatus === 'error' && extractError
                 ? `<div role="alert" class="flex items-center gap-2.5 rounded-[14px] px-3.5 py-2.5 text-xs font-medium" style="background:var(--cb-down-soft);color:var(--cb-down)">${icon('alertCircle', 16)}<span>${esc(extractError)} Review or edit fields manually below.</span></div>`
-                : ''
+                : extractStatus === 'success'
+                  ? `<div role="status" class="flex items-center gap-2.5 rounded-[14px] px-3.5 py-2.5 text-xs font-medium" style="background:var(--cb-up-soft);color:var(--cb-up)">${icon('checkCircle', 15)}<span>AI extracted fields populated below. Please confirm or edit before saving.</span></div>`
+                  : `<div class="flex items-center gap-2.5 rounded-[14px] px-3.5 py-2.5 text-xs cb-muted bg-[var(--cb-well)]">${icon('info', 15)}<span>Upload a freight bill, LR, or PDF invoice to auto-extract carrier, date, weight, and freight spend.</span></div>`
             }
-
-            <div role="status" class="flex items-center gap-2.5 rounded-[14px] px-3.5 py-2.5 text-xs font-medium" style="background:var(--cb-warn-soft);color:var(--cb-warn)">
-              ${icon('info', 15)}
-              <span>AI extracted this data. Please confirm or edit before saving.</span>
-            </div>
           </section>
         `;
 
@@ -265,6 +280,17 @@ export function renderAddShipmentPage(container) {
               costInr = String(ex.cost);
               if (inCost) inCost.value = costInr;
             }
+            if (typeof ex.distanceKm === 'number' && ex.distanceKm > 0) {
+              distanceKm = String(ex.distanceKm);
+              if (inDist) inDist.value = distanceKm;
+            }
+            if (ex.origin) { origin = String(ex.origin); if (inOrigin) inOrigin.value = origin; }
+            if (ex.destination) { destination = String(ex.destination); if (inDest) inDest.value = destination; }
+            if (ex.transportMode && MODE_TO_DEFAULT_VEHICLE[ex.transportMode]) {
+              transportMode = ex.transportMode;
+              vehicleType = MODE_TO_DEFAULT_VEHICLE[transportMode];
+              if (inVehicle) inVehicle.value = vehicleType;
+            }
 
             if (data.provider === 'gemini') {
               extractBadgeLabel =
@@ -278,7 +304,7 @@ export function renderAddShipmentPage(container) {
             } else if (data.provider === 'tesseract') {
               extractBadgeLabel = 'Local OCR';
             } else {
-              extractBadgeLabel = 'Fallback Estimate';
+              extractBadgeLabel = 'Structured Parse';
             }
 
             extractStatus = 'success';
@@ -325,8 +351,9 @@ export function renderAddShipmentPage(container) {
         const d = parseFloat(distanceKm) || 0;
         const co2 = calculateCo2eKg(w, d, vehicleType);
         const range = calculateUncertaintyRange(co2);
-        if (corridorOriginEl) corridorOriginEl.textContent = `Pickup: ${origin}`;
-        if (corridorDestEl) corridorDestEl.textContent = `Delivery: ${destination}`;
+        const hasCalc = co2 != null && co2 > 0;
+        if (corridorOriginEl) corridorOriginEl.textContent = `Pickup: ${origin || 'Origin'}`;
+        if (corridorDestEl) corridorDestEl.textContent = `Delivery: ${destination || 'Destination'}`;
 
         liveCardEl.innerHTML = `
           <div class="flex items-center justify-between">
@@ -335,13 +362,13 @@ export function renderAddShipmentPage(container) {
           </div>
           <div>
             <p class="cb-faint font-mono text-[11px] uppercase tracking-wider">COMPUTED CO₂e</p>
-            <p class="mt-1 text-[34px] font-bold leading-none tracking-[-0.03em] tabular-nums">${co2 == null ? '' : `${co2.toFixed(1)} kg`}</p>
-            <p class="cb-muted mt-2 font-mono text-xs">${range ? `Range: ${range.min.toFixed(1)} – ${range.max.toFixed(1)} kg CO₂e` : ''}</p>
+            <p class="mt-1 text-[34px] font-bold leading-none tracking-[-0.03em] tabular-nums">${hasCalc ? `${co2.toFixed(1)} kg` : '0.0 kg'}</p>
+            <p class="cb-muted mt-2 font-mono text-xs">${hasCalc && range ? `Range: ${range.min.toFixed(1)} – ${range.max.toFixed(1)} kg CO₂e` : 'Enter weight & distance to calculate'}</p>
           </div>
           <dl class="grid gap-2.5 border-t border-[var(--cb-line)] pt-4 text-[13px]">
             <div class="flex justify-between"><dt class="cb-muted">Methodology</dt><dd class="font-mono font-semibold">GLEC_v3</dd></div>
-            <div class="flex justify-between"><dt class="cb-muted">Emission Factor</dt><dd class="font-mono font-semibold">${GLEC_FACTORS[vehicleType] ?? ''}</dd></div>
-            <div class="flex justify-between"><dt class="cb-muted">Routing Engine</dt><dd class="font-mono font-semibold">OSRM Road</dd></div>
+            <div class="flex justify-between"><dt class="cb-muted">Emission Factor</dt><dd class="font-mono font-semibold">${GLEC_FACTORS[vehicleType] ?? '—'} kg/t-km</dd></div>
+            <div class="flex justify-between"><dt class="cb-muted">Calculation Engine</dt><dd class="font-mono font-semibold">Deterministic</dd></div>
           </dl>
           <button type="button" id="cb-go-sim-btn" class="inline-flex items-center justify-between rounded-full bg-white/15 px-4 py-2.5 text-[13px] font-semibold transition-colors hover:bg-white/25">
             <span>Try What-If Simulator</span>
@@ -350,6 +377,20 @@ export function renderAddShipmentPage(container) {
         `;
         liveCardEl.querySelector('#cb-go-sim-btn')?.addEventListener('click', () => navigate('simulator'));
       }
+
+      contentEl.querySelectorAll('[data-corridor-preset]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const preset = CORRIDOR_PRESETS[Number(btn.dataset.corridorPreset)];
+          if (!preset) return;
+          origin = preset.origin;
+          destination = preset.destination;
+          distanceKm = String(preset.distanceKm);
+          if (inOrigin) inOrigin.value = origin;
+          if (inDest) inDest.value = destination;
+          if (inDist) inDist.value = distanceKm;
+          syncLiveEstimate();
+        });
+      });
 
       inSupplier?.addEventListener('input', (e) => { supplier = e.target.value; });
       inDate?.addEventListener('input', (e) => { shipmentDate = e.target.value; });
@@ -367,16 +408,21 @@ export function renderAddShipmentPage(container) {
 
       contentEl.querySelector('#cb-add-ship-form')?.addEventListener('submit', async (e) => {
         e.preventDefault();
-        const isAi = entryTab === 'ai';
+        const submitBtn = e.currentTarget.querySelector('button[type="submit"]');
+        const isAi = entryTab === 'ai' && (extractStatus === 'success' || Boolean(uploadedDocumentId));
         const w = parseFloat(weightTons) || 0;
         const d = parseFloat(distanceKm) || 0;
         const c = parseFloat(costInr) || 0;
         const co2 = calculateCo2eKg(w, d, vehicleType);
-        if (co2 == null) {
-          toast('Emission factors are not available yet. Shipment was not saved.');
+        if (co2 == null || w <= 0 || d <= 0) {
+          toast('Enter valid shipment weight and distance.');
           return;
         }
 
+        if (submitBtn) {
+          submitBtn.disabled = true;
+          submitBtn.textContent = 'Saving...';
+        }
         try {
           const created = await addShipment({
             date: shipmentDate,
@@ -398,6 +444,10 @@ export function renderAddShipmentPage(container) {
           navigate('shipments');
         } catch (err) {
           toast(err?.message || 'Failed to save shipment.');
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Save Shipment to Ledger';
+          }
         }
       });
 

@@ -1,9 +1,15 @@
 import {
+  apiCreateReport,
+  apiCreateScenario,
   apiCreateShipment,
+  apiListReports,
+  apiListScenarios,
   apiListShipments,
   apiLogin,
+  apiLogout,
   apiMe,
   apiRegister,
+  apiUpdateOrganization,
   getToken,
   setToken,
 } from './api.js';
@@ -33,9 +39,11 @@ function mapApiShipmentToUi(s) {
     id: s.id,
     supplier: s.supplierName,
     supplierName: s.supplierName,
+    origin: s.origin || '',
+    destination: s.destination || '',
+    costInr: Number(s.costInr || 0),
     distanceKm: Number(s.distanceKm || 0),
     weightTons: Number(s.weightTons || 0),
-    costInr: Number(s.costInr || 0),
     mode: s.mode,
     transportMode: uiMode,
     vehicle: s.vehicle,
@@ -46,17 +54,28 @@ function mapApiShipmentToUi(s) {
     dataSource: s.dataSource === 'AI_EXTRACTED' ? 'AI-Extracted' : 'Manual',
     verification: s.dataSource === 'AI_EXTRACTED' ? 'Verified' : 'Self-reported',
     documentId: s.documentId,
+    invoiceFileName: s.invoiceFileName || '',
     date: s.date || '',
   };
 }
 
+const DEFAULT_NOTIFY_PREFS = {
+  ai: true,
+  reports: true,
+  alerts: true,
+  digest: false,
+};
+
 const STORAGE_KEY = 'carbontrack_state_v2';
 const DEFAULT_ORGANIZATION = {
+  id: '',
   email: '',
   companyName: '',
   industry: '',
   location: '',
   ownerName: '',
+  notifyPrefs: { ...DEFAULT_NOTIFY_PREFS },
+  teamMembers: [],
 };
 
 const VALID_ROUTES = [
@@ -75,6 +94,17 @@ const VALID_ROUTES = [
   'settings',
 ];
 
+function getHashParam(name) {
+  const qIdx = window.location.hash.indexOf('?');
+  if (qIdx === -1) return '';
+  try {
+    const params = new URLSearchParams(window.location.hash.slice(qIdx + 1));
+    return params.get(name) || '';
+  } catch {
+    return '';
+  }
+}
+
 function loadInitialPersisted() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -82,20 +112,33 @@ function loadInitialPersisted() {
       const parsed = JSON.parse(raw);
       if (parsed.organization && Array.isArray(parsed.shipments)) {
         return {
-          isAuthenticated: Boolean(parsed.isAuthenticated),
+          isAuthenticated: false,
           pendingEmail: parsed.pendingEmail || '',
-          organization: { ...DEFAULT_ORGANIZATION, ...parsed.organization },
+          organization: {
+            ...DEFAULT_ORGANIZATION,
+            ...parsed.organization,
+            notifyPrefs: {
+              ...DEFAULT_NOTIFY_PREFS,
+              ...(parsed.organization.notifyPrefs || {}),
+            },
+            teamMembers: Array.isArray(parsed.organization.teamMembers)
+              ? parsed.organization.teamMembers
+              : [],
+          },
           shipments: parsed.shipments,
           savedScenarios: Array.isArray(parsed.savedScenarios) ? parsed.savedScenarios : [],
           verifiedReports: Array.isArray(parsed.verifiedReports) ? parsed.verifiedReports : [],
+          selectedSupplierId: parsed.selectedSupplierId || '',
           corbelTheme: parsed.corbelTheme === 'dark' ? 'dark' : 'light',
+          corbelPaletteCustomized: Boolean(parsed.corbelPaletteCustomized),
           corbelPalette:
-            parsed.corbelPalette === 'mono' ||
-            parsed.corbelPalette === 'pastel' ||
-            parsed.corbelPalette === 'ocean' ||
-            parsed.corbelPalette === 'sage'
+            parsed.corbelPaletteCustomized &&
+            (parsed.corbelPalette === 'mono' ||
+              parsed.corbelPalette === 'pastel' ||
+              parsed.corbelPalette === 'ocean' ||
+              parsed.corbelPalette === 'sage')
               ? parsed.corbelPalette
-              : 'sage',
+              : 'mono',
         };
       }
     }
@@ -109,8 +152,10 @@ function loadInitialPersisted() {
     shipments: [],
     savedScenarios: [],
     verifiedReports: [],
+    selectedSupplierId: '',
     corbelTheme: 'light',
-    corbelPalette: 'sage',
+    corbelPaletteCustomized: false,
+    corbelPalette: 'mono',
   };
 }
 
@@ -123,10 +168,11 @@ const persisted = loadInitialPersisted();
 
 const state = {
   ...persisted,
+  authResolved: false,
   route: getRouteFromHash(),
   selectedShipmentId: persisted.shipments[0]?.id || '',
-  selectedSupplierId: '',
-  activeVerifyHash: persisted.verifiedReports[0]?.hash || '',
+  selectedSupplierId: getHashParam('id') || persisted.selectedSupplierId || '',
+  activeVerifyHash: getHashParam('hash') || persisted.verifiedReports[0]?.hash || '',
   toasts: [],
 };
 
@@ -137,16 +183,38 @@ const routeHistory = [];
 
 const PRE_AUTH_ROUTES = new Set(['landing', 'register', 'onboarding']);
 
+function applyOrgFromApi(orgObj, fallbackEmail = '') {
+  if (!orgObj) return;
+  state.organization = {
+    ...DEFAULT_ORGANIZATION,
+    ...state.organization,
+    id: orgObj.id || state.organization.id || '',
+    email: fallbackEmail || state.organization.email || '',
+    companyName: orgObj.name ?? orgObj.companyName ?? state.organization.companyName ?? '',
+    industry: orgObj.industry ?? state.organization.industry ?? '',
+    location: orgObj.location ?? state.organization.location ?? '',
+    ownerName: orgObj.ownerName ?? state.organization.ownerName ?? '',
+    notifyPrefs: {
+      ...DEFAULT_NOTIFY_PREFS,
+      ...(orgObj.notifyPrefs || state.organization.notifyPrefs || {}),
+    },
+    teamMembers: Array.isArray(orgObj.teamMembers)
+      ? orgObj.teamMembers
+      : state.organization.teamMembers || [],
+  };
+}
+
 function persist() {
   try {
     const toSave = {
-      isAuthenticated: state.isAuthenticated,
       pendingEmail: state.pendingEmail,
       organization: state.organization,
       shipments: state.shipments,
       savedScenarios: state.savedScenarios,
       verifiedReports: state.verifiedReports,
+      selectedSupplierId: state.selectedSupplierId,
       corbelTheme: state.corbelTheme,
+      corbelPaletteCustomized: Boolean(state.corbelPaletteCustomized),
       corbelPalette: state.corbelPalette,
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
@@ -169,8 +237,12 @@ function notifyTheme() {
 
 window.addEventListener('hashchange', () => {
   const next = getRouteFromHash();
-  if (next !== state.route) {
-    if (routeHistory[routeHistory.length - 1] !== state.route) {
+  const hashParam = getHashParam('hash');
+  const idParam = getHashParam('id');
+  if (hashParam) state.activeVerifyHash = hashParam;
+  if (idParam) state.selectedSupplierId = idParam;
+  if (next !== state.route || hashParam || idParam) {
+    if (next !== state.route && routeHistory[routeHistory.length - 1] !== state.route) {
       routeHistory.push(state.route);
       if (routeHistory.length > 30) routeHistory.shift();
     }
@@ -181,6 +253,13 @@ window.addEventListener('hashchange', () => {
 
 export function getState() {
   return state;
+}
+
+export function getPendingRegistration() {
+  return {
+    email: state.pendingEmail || state.organization.email || '',
+    hasPassword: Boolean(pendingPassword),
+  };
 }
 
 export function getSuppliers() {
@@ -204,7 +283,10 @@ export function subscribeTheme(fn) {
 
 export function navigate(nextRoute, options = {}) {
   if (options.shipmentId) state.selectedShipmentId = options.shipmentId;
-  if (options.supplierId) state.selectedSupplierId = options.supplierId;
+  if (options.supplierId) {
+    state.selectedSupplierId = options.supplierId;
+    persist();
+  }
   if (options.verifyHash) state.activeVerifyHash = options.verifyHash;
 
   if (!options.isBack && state.route && nextRoute !== state.route) {
@@ -215,7 +297,12 @@ export function navigate(nextRoute, options = {}) {
   }
 
   state.route = nextRoute;
-  const targetHash = `#/${nextRoute}`;
+  let targetHash = `#/${nextRoute}`;
+  if (nextRoute === 'verify' && state.activeVerifyHash) {
+    targetHash = `#/verify?hash=${encodeURIComponent(state.activeVerifyHash)}`;
+  } else if (nextRoute === 'supplier-profile' && state.selectedSupplierId) {
+    targetHash = `#/supplier-profile?id=${encodeURIComponent(state.selectedSupplierId)}`;
+  }
   if (window.location.hash !== targetHash) {
     window.location.hash = targetHash;
   }
@@ -240,30 +327,31 @@ export function goBack(fallbackRoute) {
   navigate(target || defaultRoute, { isBack: true });
 }
 
+async function hydrateWorkspaceData() {
+  const [shipRes, repRes, scnRes] = await Promise.allSettled([
+    apiListShipments(),
+    apiListReports(),
+    apiListScenarios(),
+  ]);
+  if (shipRes.status === 'fulfilled') {
+    state.shipments = (shipRes.value.shipments || []).map(mapApiShipmentToUi);
+    state.selectedShipmentId = state.shipments[0]?.id || '';
+  }
+  if (repRes.status === 'fulfilled') {
+    state.verifiedReports = repRes.value.reports || [];
+    state.activeVerifyHash = getHashParam('hash') || state.verifiedReports[0]?.hash || '';
+  }
+  if (scnRes.status === 'fulfilled') {
+    state.savedScenarios = scnRes.value.scenarios || [];
+  }
+}
+
 export async function login(email, password = '') {
   const cleanEmail = (email || '').trim();
-  if (password) {
-    const res = await apiLogin({ email: cleanEmail, password });
-    state.isAuthenticated = true;
-    state.organization = {
-      ...state.organization,
-      id: res.organization?.id || '',
-      email: res.user?.email || cleanEmail,
-      companyName: res.organization?.name || '',
-      industry: res.organization?.industry || '',
-      location: res.organization?.location || '',
-    };
-    try {
-      const shipRes = await apiListShipments();
-      state.shipments = (shipRes.shipments || []).map(mapApiShipmentToUi);
-      state.selectedShipmentId = state.shipments[0]?.id || '';
-    } catch {
-      state.shipments = [];
-    }
-  } else {
-    state.isAuthenticated = true;
-    state.organization = { ...state.organization, email: cleanEmail };
-  }
+  const res = await apiLogin({ email: cleanEmail, password });
+  state.isAuthenticated = true;
+  applyOrgFromApi(res.organization, res.user?.email || cleanEmail);
+  await hydrateWorkspaceData();
   routeHistory.length = 0;
   persist();
   navigate('dashboard', { isBack: true });
@@ -282,35 +370,25 @@ export async function completeOnboarding(org) {
   const industry = org.industry || '';
   const location = (org.location || '').trim();
 
-  if (pendingPassword) {
-    const res = await apiRegister({
-      email,
-      password: pendingPassword,
-      companyName,
-      industry,
-      location,
-    });
-    pendingPassword = '';
-    state.organization = {
-      ...state.organization,
-      id: res.organization?.id || '',
-      email: res.user?.email || email,
-      companyName: res.organization?.name || companyName,
-      industry: res.organization?.industry || industry,
-      location: res.organization?.location || location,
-    };
-  } else {
-    state.organization = {
-      ...state.organization,
-      email,
-      companyName,
-      industry,
-      location,
-    };
+  if (!email || !pendingPassword) {
+    throw new Error('Your registration step expired. Return to Step 1 to re-enter your email and password.');
   }
+
+  const res = await apiRegister({
+    email,
+    password: pendingPassword,
+    companyName,
+    industry,
+    location,
+  });
+  pendingPassword = '';
+  applyOrgFromApi(res.organization, res.user?.email || email);
 
   state.isAuthenticated = true;
   state.pendingEmail = '';
+  state.shipments = [];
+  state.verifiedReports = [];
+  state.savedScenarios = [];
   routeHistory.length = 0;
   persist();
   navigate('dashboard', { isBack: true });
@@ -318,8 +396,12 @@ export async function completeOnboarding(org) {
 
 export function logout() {
   state.isAuthenticated = false;
-  setToken('');
+  apiLogout();
   pendingPassword = '';
+  state.shipments = [];
+  state.verifiedReports = [];
+  state.savedScenarios = [];
+  state.organization = { ...DEFAULT_ORGANIZATION };
   routeHistory.length = 0;
   persist();
   navigate('landing', { isBack: true });
@@ -327,9 +409,7 @@ export function logout() {
 
 export async function refreshShipmentsFromApi() {
   if (!getToken()) return state.shipments;
-  const shipRes = await apiListShipments();
-  state.shipments = (shipRes.shipments || []).map(mapApiShipmentToUi);
-  state.selectedShipmentId = state.shipments[0]?.id || '';
+  await hydrateWorkspaceData();
   persist();
   return state.shipments;
 }
@@ -338,6 +418,9 @@ export async function addShipment(shipment) {
   if (getToken()) {
     const res = await apiCreateShipment({
       supplierName: shipment.supplier || shipment.supplierName,
+      origin: shipment.origin || '',
+      destination: shipment.destination || '',
+      costInr: Number(shipment.costInr || 0),
       distanceKm: shipment.distanceKm,
       weightTons: shipment.weightTons,
       mode: mapUiModeToApi(shipment.transportMode || shipment.mode),
@@ -360,28 +443,49 @@ export async function addShipment(shipment) {
   return newShipment;
 }
 
-// Hydrate session if a valid JWT exists in localStorage
-if (getToken()) {
-  apiMe()
-    .then(async (res) => {
-      state.isAuthenticated = true;
-      state.organization = {
-        ...state.organization,
-        id: res.organization?.id || '',
-        email: res.user?.email || state.organization.email,
-        companyName: res.organization?.name || state.organization.companyName,
-        industry: res.organization?.industry || state.organization.industry,
-        location: res.organization?.location || state.organization.location,
-      };
-      await refreshShipmentsFromApi();
-      notifyRoute();
-    })
-    .catch(() => {
-      setToken('');
-    });
-}
+const PROTECTED_ROUTES = new Set([
+  'dashboard',
+  'add-shipment',
+  'shipments',
+  'simulator',
+  'reports',
+  'settings',
+]);
 
-export function saveScenario(scenario) {
+// Hydrate session cleanly via server session cookie on startup
+apiMe()
+  .then(async (res) => {
+    state.authResolved = true;
+    state.isAuthenticated = true;
+    applyOrgFromApi(res.organization, res.user?.email || '');
+    await hydrateWorkspaceData();
+    persist();
+    notifyRoute();
+  })
+  .catch(() => {
+    state.authResolved = true;
+    state.isAuthenticated = false;
+    setToken('');
+    if (PROTECTED_ROUTES.has(state.route)) {
+      navigate('landing', { isBack: true });
+    } else {
+      notifyRoute();
+    }
+  });
+
+export async function saveScenario(scenario) {
+  if (getToken()) {
+    try {
+      const res = await apiCreateScenario(scenario);
+      if (res?.scenario) {
+        state.savedScenarios = [res.scenario, ...state.savedScenarios];
+        persist();
+        return res.scenario;
+      }
+    } catch {
+      // Fallback to local state if request fails
+    }
+  }
   const saved = {
     ...scenario,
     id: `SCN-${Date.now()}`,
@@ -393,6 +497,15 @@ export function saveScenario(scenario) {
 }
 
 export async function generateVerifiedReport(periodStart, periodEnd) {
+  if (getToken()) {
+    const res = await apiCreateReport({ periodStart, periodEnd });
+    const report = res.report;
+    state.verifiedReports = [report, ...state.verifiedReports];
+    state.activeVerifyHash = report.hash;
+    persist();
+    return report;
+  }
+
   const matching = state.shipments.filter((s) => s.date >= periodStart && s.date <= periodEnd);
   const included = matching.length > 0 ? matching : state.shipments;
   const totalCo2e = Number(included.reduce((acc, s) => acc + s.co2eKg, 0).toFixed(1));
@@ -409,16 +522,6 @@ export async function generateVerifiedReport(periodStart, periodEnd) {
     ts: new Date().toISOString(),
   });
   const hash = await computeSha256Hex(payload);
-  const nowUtc =
-    new Date().toLocaleString('en-GB', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      timeZone: 'UTC',
-      hour12: false,
-    }) + ' UTC';
 
   const report = {
     hash,
@@ -431,8 +534,8 @@ export async function generateVerifiedReport(periodStart, periodEnd) {
     shipmentCount: included.length,
     aiPct,
     manualPct,
-    factorVersion: '',
-    uploadDate: nowUtc,
+    factorVersion: included[0]?.factorVersion || 'GLEC_v3',
+    uploadDate: new Date().toISOString(),
     shipmentId: included[0]?.id || '',
   };
 
@@ -461,14 +564,22 @@ export function setCorbelTheme(theme) {
 }
 
 export function setCorbelPalette(palette) {
-  state.corbelPalette = palette;
+  const valid = palette === 'mono' || palette === 'pastel' || palette === 'ocean' || palette === 'sage';
+  state.corbelPalette = valid ? palette : 'mono';
+  state.corbelPaletteCustomized = true;
   persist();
   notifyTheme();
 }
 
-export function updateOrganization(patch) {
-  state.organization = { ...state.organization, ...patch };
+export async function updateOrganization(patch) {
+  if (getToken()) {
+    const res = await apiUpdateOrganization(patch);
+    applyOrgFromApi(res.organization, patch.email || state.organization.email);
+  } else {
+    state.organization = { ...state.organization, ...patch };
+  }
   persist();
+  return state.organization;
 }
 
 export function toast(text) {

@@ -1,73 +1,77 @@
 import { getState, goBack, navigate, startRegister } from '../store.js';
+import { esc, icon } from '../ui.js';
 
 export function renderRegisterPage(container) {
   const { pendingEmail } = getState();
   container.innerHTML = `
-    <main class="min-h-screen flex flex-col items-center justify-center px-4 py-12 bg-background">
-      <div class="w-full max-w-md flex flex-col gap-6">
-        <div class="flex items-center justify-between gap-4">
-          <button type="button" id="ct-reg-back" class="inline-flex items-center gap-1.5 text-sm font-medium text-on-surface-variant hover:text-on-surface transition-colors cursor-pointer whitespace-nowrap">
-            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
-            <span>Back</span>
+    <div class="ct-landing min-h-screen flex flex-col">
+      <header class="ct-nav-header">
+        <div class="ct-container ct-nav-inner">
+          <button type="button" data-nav="landing" class="ct-brand" aria-label="CarbonTrack home">
+            <span class="ct-brand-mark" aria-hidden="true">${icon('leaf', 15)}</span>
+            <span>CarbonTrack</span>
           </button>
-          <button type="button" data-nav="landing" class="flex items-center gap-2 cursor-pointer whitespace-nowrap">
-            <span class="w-7 h-7 rounded-sm bg-primary text-on-primary flex items-center justify-center">
-              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">eco</span>
-            </span>
-            <span class="font-headline text-title-lg text-on-surface tracking-tight">CarbonTrack</span>
-          </button>
-          <span class="w-12" aria-hidden="true"></span>
+          <div class="ct-nav-actions">
+            <button type="button" id="ct-reg-back" class="ct-btn ct-btn-ghost">
+              ${icon('arrowLeft', 15)}
+              <span>Back</span>
+            </button>
+          </div>
         </div>
+      </header>
 
-        <section class="bg-surface border border-outline-variant rounded-md shadow-sm overflow-hidden">
-          <div class="px-6 py-4 bg-surface-container-low border-b border-outline-variant flex flex-col gap-2.5">
-            <div class="flex items-center justify-between">
-              <span class="font-mono text-mono-sm text-primary">Step 1 of 2</span>
-              <span class="font-label text-label-sm text-on-surface-variant">Account Credentials</span>
+      <main class="flex-1 flex flex-col items-center justify-center px-4 py-12">
+        <div class="w-full max-w-md flex flex-col gap-5">
+          <section class="bg-white border border-black/10 rounded-[10px] shadow-sm overflow-hidden">
+            <div class="px-6 py-4 bg-[#F4F5F3] border-b border-black/8 flex flex-col gap-2.5">
+              <div class="flex items-center justify-between">
+                <span class="font-mono text-xs font-semibold text-[#14532D]">Step 1 of 2</span>
+                <span class="text-xs font-medium text-[#4B5563]">Account Credentials</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-black/10 overflow-hidden" role="progressbar" aria-valuenow="50" aria-valuemin="0" aria-valuemax="100">
+                <div class="w-1/2 h-full bg-[#0A0A0A] rounded-full"></div>
+              </div>
             </div>
-            <div class="w-full h-1.5 rounded-full bg-outline-variant overflow-hidden" role="progressbar" aria-valuenow="50" aria-valuemin="0" aria-valuemax="100">
-              <div class="w-1/2 h-full bg-primary rounded-full"></div>
+
+            <div class="p-6 sm:p-8">
+              <header class="mb-6">
+                <h1 class="text-[22px] font-semibold tracking-[-0.02em] text-[#0A0A0A]">Create your account</h1>
+                <p class="text-[14px] text-[#4B5563] mt-1">Start measuring and reporting your Scope 3 supply chain emissions.</p>
+              </header>
+
+              <form id="ct-reg-form" class="flex flex-col gap-4">
+                <label class="flex flex-col gap-1.5">
+                  <span class="text-[13px] font-medium text-[#0A0A0A]">Work Email</span>
+                  <input type="email" name="email" value="${esc(pendingEmail || '')}" placeholder="name@company.com" required class="ct-hero-input" style="height: 40px;"/>
+                </label>
+
+                <label class="flex flex-col gap-1.5">
+                  <span class="text-[13px] font-medium text-[#0A0A0A]">Password</span>
+                  <input type="password" name="password" placeholder="Minimum 8 characters" required class="ct-hero-input" style="height: 40px;"/>
+                </label>
+
+                <label class="flex flex-col gap-1.5">
+                  <span class="text-[13px] font-medium text-[#0A0A0A]">Confirm Password</span>
+                  <input type="password" name="confirmPassword" placeholder="Re-enter your password" required class="ct-hero-input" style="height: 40px;"/>
+                </label>
+
+                <p id="ct-reg-err" role="alert" class="hidden text-[12.5px] text-[#991B1B] bg-[#FEE2E2] px-3 py-2 rounded-[6px]"></p>
+
+                <button type="submit" class="ct-btn ct-btn-primary w-full mt-2">
+                  <span>Continue</span>
+                  ${icon('arrowRight', 15)}
+                </button>
+              </form>
+
+              <div class="mt-6 pt-5 border-t border-black/8 flex items-center justify-between text-[13px]">
+                <span class="text-[#4B5563]">Already have an account?</span>
+                <button type="button" data-nav="landing" class="font-semibold text-[#14532D] hover:underline cursor-pointer">Sign In →</button>
+              </div>
             </div>
-          </div>
-
-          <div class="p-6 sm:p-8">
-            <header class="mb-6">
-              <h1 class="font-headline text-headline-md text-on-surface">Create your account</h1>
-              <p class="font-body text-body-md text-on-surface-variant mt-1">Start measuring and reporting your supply chain emissions.</p>
-            </header>
-
-            <form id="ct-reg-form" class="flex flex-col gap-4">
-              <label class="flex flex-col gap-1.5">
-                <span class="font-label text-label-md text-on-surface">Email</span>
-                <input type="email" name="email" value="${pendingEmail ? pendingEmail.replace(/"/g, '&quot;') : ''}" placeholder="name@company.com" required class="w-full rounded border border-outline bg-surface px-3.5 py-2 text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none"/>
-              </label>
-
-              <label class="flex flex-col gap-1.5">
-                <span class="font-label text-label-md text-on-surface">Password</span>
-                <input type="password" name="password" placeholder="Minimum 8 characters" required class="w-full rounded border border-outline bg-surface px-3.5 py-2 text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none"/>
-              </label>
-
-              <label class="flex flex-col gap-1.5">
-                <span class="font-label text-label-md text-on-surface">Confirm Password</span>
-                <input type="password" name="confirmPassword" placeholder="Re-enter your password" required class="w-full rounded border border-outline bg-surface px-3.5 py-2 text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none"/>
-              </label>
-
-              <p id="ct-reg-err" role="alert" class="hidden font-body text-body-sm text-on-error-container bg-error-container px-3 py-2 rounded"></p>
-
-              <button type="submit" class="w-full mt-2 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded bg-primary text-on-primary font-label text-label-lg hover:bg-primary-hover transition-colors duration-state-change cursor-pointer">
-                <span>Continue</span>
-                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
-              </button>
-            </form>
-
-            <div class="mt-6 pt-5 border-t border-outline-variant flex items-center justify-between">
-              <span class="font-body text-body-sm text-on-surface-variant">Already have an account?</span>
-              <button type="button" data-nav="landing" class="font-label text-label-md text-primary hover:underline cursor-pointer">Login →</button>
-            </div>
-          </div>
-        </section>
-      </div>
-    </main>
+          </section>
+        </div>
+      </main>
+    </div>
   `;
 
   container.querySelector('#ct-reg-back')?.addEventListener('click', () => goBack('landing'));

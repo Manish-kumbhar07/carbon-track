@@ -32,18 +32,31 @@ export function downloadTraceableReportPdf(report, shipments, fileName) {
   doc.setTextColor(20, 83, 45);
   doc.text('TRACEABLE SCOPE 3 LOGISTICS EMISSIONS REPORT', margin, y);
 
+  const orgName = String(report.organization || 'Organization');
+  const industry = String(report.industry || 'Logistics');
+  const periodStart = report.periodStart ? formatDisplayDate(report.periodStart) : '—';
+  const periodEnd = report.periodEnd ? formatDisplayDate(report.periodEnd) : '—';
+  const totalCo2eKg = Number(report.totalCo2eKg || 0);
+  const shipmentCount = Number(report.shipmentCount ?? shipments.length ?? 0);
+  const aiPct = Number(report.aiPct ?? 0);
+  const manualPct = Number(report.manualPct ?? 100 - aiPct);
+  const factorVersion = String(report.factorVersion || 'GLEC_v3');
+  const generatedLabel = report.uploadDate
+    ? formatDisplayDate(String(report.uploadDate).slice(0, 10))
+    : formatDisplayDate(new Date().toISOString().slice(0, 10));
+
   y += 22;
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(20);
   doc.setTextColor(15, 23, 42);
-  doc.text(report.organization, margin, y);
+  doc.text(orgName, margin, y);
 
   y += 18;
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(10);
   doc.setTextColor(71, 85, 105);
   doc.text(
-    `Industry: ${report.industry}   |   Reporting Period: ${formatDisplayDate(report.periodStart)} - ${formatDisplayDate(report.periodEnd)}`,
+    `Industry: ${industry}   |   Reporting Period: ${periodStart} - ${periodEnd}`,
     margin,
     y
   );
@@ -65,13 +78,13 @@ export function downloadTraceableReportPdf(report, shipments, fileName) {
   doc.setFontSize(15);
   doc.setTextColor(15, 23, 42);
   doc.text(
-    `${report.totalCo2eKg.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg`,
+    `${totalCo2eKg.toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg`,
     margin + 16,
     y + 48
   );
   doc.text('+/- 12%', margin + 160, y + 48);
-  doc.text(`${report.shipmentCount}`, margin + 295, y + 48);
-  doc.text(`${report.aiPct}% AI / ${report.manualPct}% Manual`, margin + 385, y + 48);
+  doc.text(`${shipmentCount}`, margin + 295, y + 48);
+  doc.text(`${aiPct}% AI / ${manualPct}% Manual`, margin + 385, y + 48);
 
   y += 98;
   doc.setFont('helvetica', 'bold');
@@ -105,11 +118,11 @@ export function downloadTraceableReportPdf(report, shipments, fileName) {
     doc.setTextColor(71, 85, 105);
     doc.text(formatDisplayDate(s.date), margin + 8, y + 15);
     doc.setTextColor(15, 23, 42);
-    doc.text(s.supplier.slice(0, 22), margin + 78, y + 15);
-    doc.text(`${s.weightTons.toFixed(1)} t`, margin + 208, y + 15);
-    doc.text(`${s.distanceKm} km`, margin + 260, y + 15);
-    doc.text(s.vehicleType, margin + 320, y + 15);
-    doc.text(`${s.co2eKg.toFixed(1)} kg`, margin + 408, y + 15);
+    doc.text(String(s.supplier || '').slice(0, 22), margin + 78, y + 15);
+    doc.text(`${Number(s.weightTons || 0).toFixed(1)} t`, margin + 208, y + 15);
+    doc.text(`${Number(s.distanceKm || 0)} km`, margin + 260, y + 15);
+    doc.text(String(s.vehicleType || ''), margin + 320, y + 15);
+    doc.text(`${Number(s.co2eKg || 0).toFixed(1)} kg`, margin + 408, y + 15);
     doc.text(s.dataSource === 'AI-Extracted' ? 'AI' : 'Manual', margin + 455, y + 15);
     y += 22;
   });
@@ -127,19 +140,16 @@ export function downloadTraceableReportPdf(report, shipments, fileName) {
   doc.setFont('courier', 'normal');
   doc.setFontSize(8);
   doc.setTextColor(15, 23, 42);
-  doc.text(`sha256:${report.hash}`, margin + 12, y + 34);
+  doc.text(`sha256:${report.hash || 'pending'}`, margin + 12, y + 34);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
   doc.setTextColor(71, 85, 105);
   doc.text(
-    'This is a traceable emissions report, not a certified audit. Factor version: ' +
-      report.factorVersion +
-      ' | Generated: ' +
-      report.uploadDate,
+    `This is a traceable emissions report, not a certified audit. Factor version: ${factorVersion} | Generated: ${generatedLabel}`,
     margin + 12,
     y + 50
   );
 
-  doc.save(fileName || `CarbonTrack_Report_${report.shortHash}.pdf`);
+  doc.save(fileName || `CarbonTrack_Report_${report.shortHash || 'export'}.pdf`);
 }

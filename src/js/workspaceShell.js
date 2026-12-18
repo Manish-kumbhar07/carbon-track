@@ -104,9 +104,26 @@ export function mountWorkspaceShell(container, { activeRoute, title, renderConte
   const subs = curTab ? SUB_GROUPS[curTab] : undefined;
   const pageTitle = title || PAGES[activeRoute]?.title || 'CarbonTrack Workspace';
 
-  const teamMembers = ownerName
-    ? [{ initials: ownerInitials, name: ownerName, hue: 152 }]
-    : [];
+  const TEAM_HUES = [152, 196, 28, 220, 330, 175];
+  const rawTeam = [];
+  if (ownerName) {
+    rawTeam.push({ initials: ownerInitials, name: ownerName, email: st.userEmail || '', hue: TEAM_HUES[0] });
+  }
+  if (Array.isArray(organization.teamMembers)) {
+    organization.teamMembers.forEach((m, idx) => {
+      if (!m || m.pending || !m.name) return;
+      const emailLow = String(m.email || '').toLowerCase();
+      if (emailLow && rawTeam.some((x) => x.email && x.email.toLowerCase() === emailLow)) return;
+      if (!emailLow && rawTeam.some((x) => x.name === m.name)) return;
+      rawTeam.push({
+        initials: initialsOf(m.name) || 'TM',
+        name: m.name,
+        email: m.email || '',
+        hue: Number.isFinite(Number(m.hue)) ? Number(m.hue) : TEAM_HUES[(idx + 1) % TEAM_HUES.length],
+      });
+    });
+  }
+  const teamMembers = rawTeam.slice(0, 4);
   const notices = [
     ...(shipments[0]
       ? [{

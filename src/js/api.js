@@ -1,41 +1,41 @@
-const isProd = typeof import.meta !== 'undefined' && Boolean(import.meta.env?.PROD);
-const API_BASE = isProd
-  ? '/api'
-  : (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_URL) ||
-    'http://localhost:5000/api';
+const API_BASE =
+  (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_URL) ||
+  (typeof window !== 'undefined' && window.location.port === '5173'
+    ? 'http://127.0.0.1:5000/api'
+    : '/api');
 
-const TOKEN_KEY = 'carbontrack_jwt_token';
+let inMemoryToken = '';
+
+// Clear any legacy token stored in localStorage
+try {
+  localStorage.removeItem('carbontrack_jwt_token');
+} catch {
+  // Ignore storage errors
+}
 
 export function getToken() {
-  try {
-    return localStorage.getItem(TOKEN_KEY) || '';
-  } catch {
-    return '';
-  }
+  return inMemoryToken;
 }
 
 export function setToken(token) {
-  try {
-    if (token) localStorage.setItem(TOKEN_KEY, token);
-    else localStorage.removeItem(TOKEN_KEY);
-  } catch {
-    // Ignore storage errors
-  }
+  inMemoryToken = token || '';
 }
 
 async function request(path, options = {}) {
   const headers = new Headers(options.headers || {});
-  const token = getToken();
-  if (token) {
-    headers.set('Authorization', `Bearer ${token}`);
+  headers.set('X-Requested-With', 'CarbonTrack');
+  if (inMemoryToken) {
+    headers.set('Authorization', `Bearer ${inMemoryToken}`);
   }
   if (options.body && !(options.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
 
+  const isCrossOrigin = /^https?:\/\//i.test(API_BASE);
   const res = await fetch(`${API_BASE}${path}`, {
     ...options,
     headers,
+    credentials: isCrossOrigin ? 'include' : 'same-origin',
   });
 
   const contentType = res.headers.get('content-type') || '';
@@ -72,8 +72,19 @@ export async function apiLogin(payload) {
   return data;
 }
 
-export function apiMe() {
-  return request('/auth/me');
+export async function apiMe() {
+  const data = await request('/auth/me');
+  if (data?.token) setToken(data.token);
+  return data;
+}
+
+export async function apiLogout() {
+  setToken('');
+  try {
+    await request('/auth/logout', { method: 'POST' });
+  } catch {
+    // Ignore logout errors when offline
+  }
 }
 
 export function apiListShipments() {
@@ -97,9 +108,10 @@ export function apiExtractDocument(file) {
 }
 
 export async function apiFetchReportPdf(shipmentId) {
-  const token = getToken();
+  const isCrossOrigin = /^https?:\/\//i.test(API_BASE);
   const res = await fetch(`${API_BASE}/reports/${encodeURIComponent(shipmentId)}`, {
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    headers: inMemoryToken ? { Authorization: `Bearer ${inMemoryToken}` } : {},
+    credentials: isCrossOrigin ? 'include' : 'same-origin',
   });
   if (!res.ok) {
     throw new Error(`Failed to generate PDF (${res.status})`);
@@ -116,6 +128,46 @@ export function apiGetCompany(orgId) {
   return request(`/company/${encodeURIComponent(orgId)}`);
 }
 
+export function apiRequestSupplierData(orgId, payload) {
+  return request(`/company/${encodeURIComponent(orgId)}/request`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function apiGetVerifySamples() {
+  return request('/verify/samples');
+}
+
 export function apiVerifyHash(hash) {
   return request(`/verify/${encodeURIComponent(hash)}`);
+}
+
+export function apiUpdateOrganization(payload) {
+  return request('/organization', {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function apiListReports() {
+  return request('/reports');
+}
+
+export function apiCreateReport(payload) {
+  return request('/reports', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function apiListScenarios() {
+  return request('/scenarios');
+}
+
+export function apiCreateScenario(payload) {
+  return request('/scenarios', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
 }

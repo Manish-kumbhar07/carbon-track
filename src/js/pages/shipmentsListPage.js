@@ -92,11 +92,11 @@ export function renderShipmentsListPage(container) {
               <div class="cb-well rounded-[14px] p-3.5">
                 <h3 class="cb-faint mb-1 text-xs font-semibold">Supplier &amp; Origin</h3>
                 <p class="text-[13.5px] font-semibold">${esc(s.supplier)}</p>
-                <small class="cb-muted text-xs">${esc(s.origin)}</small>
+                <small class="cb-muted text-xs">${esc(s.origin || 'Origin not specified')}</small>
               </div>
               <div class="cb-well rounded-[14px] p-3.5">
                 <h3 class="cb-faint mb-1 text-xs font-semibold">Destination</h3>
-                <p class="text-[13.5px] font-semibold">${esc(s.destination)}</p>
+                <p class="text-[13.5px] font-semibold">${esc(s.destination || 'Destination not specified')}</p>
                 <small class="cb-muted text-xs">${s.distanceKm} km distance</small>
               </div>
             </div>
@@ -117,7 +117,7 @@ export function renderShipmentsListPage(container) {
                 </div>
                 <div class="cb-muted flex justify-between">
                   <dt>Freight Spend</dt>
-                  <dd class="font-semibold text-[var(--cb-text)]">₹${s.costInr.toLocaleString('en-IN')}</dd>
+                  <dd class="font-semibold text-[var(--cb-text)]">${s.costInr > 0 ? `₹${s.costInr.toLocaleString('en-IN')}` : 'Not recorded'}</dd>
                 </div>
                 ${
                   s.invoiceFileName
@@ -273,7 +273,7 @@ export function renderShipmentsListPage(container) {
             val: totalCo2e,
             decimals: 1,
             suffix: ' kg',
-            text: filtered.length ? `${totalCo2e.toFixed(1)} kg` : '',
+            text: filtered.length ? `${totalCo2e.toFixed(1)} kg` : '0.0 kg',
             meta: `${filtered.length} matching shipments`,
           },
           {
@@ -281,7 +281,7 @@ export function renderShipmentsListPage(container) {
             val: totalTons,
             decimals: 1,
             suffix: ' t',
-            text: filtered.length ? `${totalTons.toFixed(1)} t` : '',
+            text: filtered.length ? `${totalTons.toFixed(1)} t` : '0.0 t',
             meta: 'Activity-based GLEC_v3',
           },
           {
@@ -289,7 +289,7 @@ export function renderShipmentsListPage(container) {
             val: aiShare,
             decimals: 0,
             suffix: '%',
-            text: filtered.length ? `${aiShare}%` : '',
+            text: filtered.length ? `${aiShare}%` : '0%',
             meta: 'Backed by invoice uploads',
           },
           {
@@ -297,7 +297,7 @@ export function renderShipmentsListPage(container) {
             val: verifiedCount,
             decimals: 0,
             suffix: '',
-            text: filtered.length ? `${verifiedCount}` : '',
+            text: `${verifiedCount}`,
             meta: 'Cross-checked receipts',
           },
         ];
@@ -334,7 +334,12 @@ export function renderShipmentsListPage(container) {
                 <tbody>
                   ${filtered
                     .map(
-                      (s) => `
+                      (s) => {
+                        const routeText =
+                          s.origin || s.destination
+                            ? `${esc(s.origin || 'Origin')} → ${esc(s.destination || 'Destination')}`
+                            : 'Corridor not specified';
+                        return `
                     <tr tabindex="0" data-ledger-row="${esc(s.id)}" class="cb-row cursor-pointer border-b border-[var(--cb-line)] last:border-b-0 focus-visible:outline-offset-[-2px]">
                       <td class="whitespace-nowrap py-3 pl-5 pr-3.5">
                         <b class="block font-semibold">${esc(s.id)}</b>
@@ -342,7 +347,7 @@ export function renderShipmentsListPage(container) {
                       </td>
                       <td class="px-3.5 py-3">
                         <b class="block font-semibold">${esc(s.supplier)}</b>
-                        <small class="cb-faint block text-xs">${esc(s.origin)} → ${esc(s.destination)}</small>
+                        <small class="cb-faint block text-xs">${routeText}</small>
                       </td>
                       <td class="whitespace-nowrap px-3.5 py-3 text-right font-mono text-xs max-md:hidden">${s.weightTons.toFixed(1)} t</td>
                       <td class="whitespace-nowrap px-3.5 py-3 text-right font-mono text-xs max-lg:hidden">${s.distanceKm} km</td>
@@ -358,7 +363,8 @@ export function renderShipmentsListPage(container) {
                         </span>
                       </td>
                     </tr>
-                  `
+                  `;
+                      }
                     )
                     .join('')}
                 </tbody>
@@ -382,9 +388,13 @@ export function renderShipmentsListPage(container) {
           tableCardEl.innerHTML = `
             <div class="cb-muted grid place-items-center gap-2 px-4 py-14 text-center">
               ${icon('packageCheck', 28)}
-              <b class="font-semibold text-[var(--cb-text)]">${shipments.length ? 'No matching shipments' : 'No shipments yet.'}</b>
-              <span class="text-xs">Try clearing filters or log a new freight invoice.</span>
-              <button type="button" id="cb-ledger-reset" class="cb-btn cb-btn-sm mt-2">Reset Filters</button>
+              <b class="font-semibold text-[var(--cb-text)]">${shipments.length ? 'No matching shipments' : 'No shipments recorded yet'}</b>
+              <span class="text-xs">${shipments.length ? 'Try clearing filters or search terms.' : 'Upload a freight invoice or log your first shipment to build your Scope 3 ledger.'}</span>
+              ${
+                shipments.length
+                  ? '<button type="button" id="cb-ledger-reset" class="cb-btn cb-btn-sm mt-2">Reset Filters</button>'
+                  : `<button type="button" id="cb-ledger-empty-add" class="cb-btn cb-btn-sm cb-btn-ink mt-2">${icon('plus', 14)}Add Shipment</button>`
+              }
             </div>
           `;
           tableCardEl.querySelector('#cb-ledger-reset')?.addEventListener('click', () => {
@@ -396,6 +406,7 @@ export function renderShipmentsListPage(container) {
             renderControls();
             renderResults();
           });
+          tableCardEl.querySelector('#cb-ledger-empty-add')?.addEventListener('click', () => navigate('add-shipment'));
         }
       }
 
