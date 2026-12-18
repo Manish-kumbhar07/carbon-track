@@ -579,15 +579,15 @@
 }
 
 .ct-glass-side {
-  padding: 11px 13px;
+  padding: 13px 14px;
 }
 
 .ct-glass-left {
-  margin-top: 12px;
+  margin-top: 0;
 }
 
 .ct-glass-right {
-  margin-top: 6px;
+  margin-top: 0;
 }
 
 .ct-glass-center {
@@ -1912,15 +1912,23 @@
 
 .ct-modal {
   width: 100%;
-  max-width: 400px;
+  max-width: 480px;
   background-color: var(--ct-surface);
   color: var(--ct-ink);
   border: var(--ct-border-strong);
-  border-radius: 12px;
-  padding: 24px;
+  border-radius: 14px;
+  padding: 32px;
   box-shadow: var(--ct-shadow-card);
   max-height: 90vh;
   overflow-y: auto;
+}
+
+.ct-modal .ct-hero-input {
+  width: 100%;
+  height: 46px;
+  padding: 0 14px;
+  font-size: 14.5px;
+  border-radius: 8px;
 }
 
 .ct-modal-wide {

@@ -366,50 +366,46 @@ export function renderLandingPage(container) {
             <!-- Floating 3-Card Product Visualization Over Mountain Backdrop -->
             <div class="ct-hero-stage" aria-label="Carrier bill to verified Scope 3 report workflow preview">
               <!-- Curved Glowing Green Connectors (Left -> Center -> Right) -->
-              <svg class="ct-hero-curves" viewBox="0 0 840 215" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+              <svg class="ct-hero-curves" viewBox="0 0 680 140" preserveAspectRatio="none" aria-hidden="true">
                 <defs>
                   <filter id="ct-glow" x="-30%" y="-30%" width="160%" height="160%">
-                    <feGaussianBlur stdDeviation="3" result="blur" />
+                    <feGaussianBlur stdDeviation="2.5" result="blur" />
                     <feMerge>
                       <feMergeNode in="blur" />
                       <feMergeNode in="SourceGraphic" />
                     </feMerge>
                   </filter>
-                  <linearGradient id="ct-curve-grad-l" x1="0%" y1="100%" x2="100%" y2="0%">
-                    <stop offset="0%" stop-color="#10B981" stop-opacity="0.35" />
-                    <stop offset="60%" stop-color="#34D399" stop-opacity="0.95" />
+                  <linearGradient id="ct-curve-grad-l" x1="0%" y1="50%" x2="100%" y2="50%">
+                    <stop offset="0%" stop-color="#10B981" stop-opacity="0.45" />
                     <stop offset="100%" stop-color="#34D399" stop-opacity="0.95" />
                   </linearGradient>
-                  <linearGradient id="ct-curve-grad-r" x1="0%" y1="100%" x2="100%" y2="0%">
+                  <linearGradient id="ct-curve-grad-r" x1="0%" y1="50%" x2="100%" y2="50%">
                     <stop offset="0%" stop-color="#34D399" stop-opacity="0.95" />
-                    <stop offset="50%" stop-color="#34D399" stop-opacity="0.95" />
                     <stop offset="100%" stop-color="#10B981" stop-opacity="0.45" />
                   </linearGradient>
                 </defs>
 
-                <!-- Left Card -> Center Card Curve -->
+                <!-- Left Card -> Center Card -->
                 <path
-                  d="M 92 178 C 145 212, 200 116, 244 116"
+                  d="M 162 70 C 172 70, 178 70, 188 70"
                   fill="none"
                   stroke="url(#ct-curve-grad-l)"
-                  stroke-width="1.8"
+                  stroke-width="2"
                   filter="url(#ct-glow)"
                 />
-                <circle cx="92" cy="178" r="3" fill="#34D399" filter="url(#ct-glow)" />
-                <circle cx="171.4" cy="159.8" r="2.8" fill="#34D399" filter="url(#ct-glow)" />
-                <circle cx="244" cy="116" r="3.5" fill="#34D399" filter="url(#ct-glow)" />
+                <circle cx="162" cy="70" r="3" fill="#34D399" filter="url(#ct-glow)" />
+                <circle cx="188" cy="70" r="3" fill="#34D399" filter="url(#ct-glow)" />
 
-                <!-- Center Card -> Right Card Curve -->
+                <!-- Center Card -> Right Card -->
                 <path
-                  d="M 596 116 C 648 116, 672 26, 745 50"
+                  d="M 492 70 C 502 70, 508 70, 518 70"
                   fill="none"
                   stroke="url(#ct-curve-grad-r)"
-                  stroke-width="1.8"
+                  stroke-width="2"
                   filter="url(#ct-glow)"
                 />
-                <circle cx="596" cy="116" r="3.5" fill="#34D399" filter="url(#ct-glow)" />
-                <circle cx="662.6" cy="74" r="2.8" fill="#34D399" filter="url(#ct-glow)" />
-                <circle cx="745" cy="50" r="3" fill="#34D399" filter="url(#ct-glow)" />
+                <circle cx="492" cy="70" r="3" fill="#34D399" filter="url(#ct-glow)" />
+                <circle cx="518" cy="70" r="3" fill="#34D399" filter="url(#ct-glow)" />
               </svg>
 
               <div class="ct-hero-cards">
@@ -1014,17 +1010,17 @@ export function renderLandingPage(container) {
             <h2 id="ct-signin-title" style="margin: 0; font-size: 17px; font-weight: 600;">Supplier Portal</h2>
             <button type="button" id="ct-close-signin" aria-label="Close portal dialog" class="ct-close-btn">${icon('x', 18)}</button>
           </div>
-          <form id="ct-login-form" style="margin-top: 16px; display: flex; flex-direction: column; gap: 14px;">
-            <label style="display: flex; flex-direction: column; gap: 6px;">
-              <span style="font-size: 13px; font-weight: 500;">Work Email</span>
-              <input type="email" name="email" placeholder="name@company.com" required class="ct-hero-input" style="height: 40px;" />
+          <form id="ct-login-form" style="margin-top: 20px; display: flex; flex-direction: column; gap: 16px;">
+            <label style="display: flex; flex-direction: column; gap: 7px;">
+              <span style="font-size: 13.5px; font-weight: 500;">Work Email</span>
+              <input type="email" name="email" placeholder="name@company.com" required class="ct-hero-input" />
             </label>
-            <label style="display: flex; flex-direction: column; gap: 6px;">
-              <span style="font-size: 13px; font-weight: 500;">Password</span>
-              <input type="password" name="password" placeholder="Enter your password" required class="ct-hero-input" style="height: 40px;" />
+            <label style="display: flex; flex-direction: column; gap: 7px;">
+              <span style="font-size: 13.5px; font-weight: 500;">Password</span>
+              <input type="password" name="password" placeholder="Enter your password" required class="ct-hero-input" />
             </label>
             <p id="ct-login-err" role="alert" style="display: none; margin: 0; font-size: 12.5px; color: #DC2626;"></p>
-            <button type="submit" class="ct-btn ct-btn-primary" style="width: 100%; margin-top: 4px;">
+            <button type="submit" class="ct-btn ct-btn-primary" style="width: 100%; height: 46px; font-size: 14.5px; margin-top: 4px;">
               Enter Workspace →
             </button>
           </form>
