@@ -11,6 +11,8 @@ import { getState, login, navigate, startRegister } from '../store.js';
 import { esc, icon } from '../ui.js';
 
 const THEME_STORAGE_KEY = 'ct_landing_theme';
+const ROCKY_LANDSCAPE_URL =
+  'https://res.cloudinary.com/dgqd54pbl/image/upload/v1795585901/be227430-cfc2-44eb-89c5-dc2ffaf0a1ae_hbgoyn.jpg';
 
 const WORKFLOW_STEPS = [
   {
@@ -305,26 +307,20 @@ export function renderLandingPage(container) {
       <main id="ct-main-content" tabindex="-1">
         <!-- Hero Section -->
         <section id="hero-sec" class="ct-hero" aria-labelledby="ct-hero-heading">
-          <!-- Transparent-Sky Misty Mountain Cutout Backdrop -->
+          <!-- Panoramic Rocky Shoreline / Mountain Parallax Backdrop (from PlasmaOne) -->
           <div class="ct-hero-landscape" aria-hidden="true">
             <div id="ct-landscape-parallax" class="ct-hero-landscape-inner">
-              <picture>
-                <source
-                  type="image/webp"
-                  srcset="/src/assets/images/opt/hero_mountains-480.webp 480w, /src/assets/images/opt/hero_mountains-960.webp 960w, /src/assets/images/opt/hero_mountains-1440.webp 1440w"
-                  sizes="100vw"
-                />
-                <img
-                  id="ct-landscape-img"
-                  src="/src/assets/images/opt/hero_mountains-960.webp"
-                  alt=""
-                  decoding="async"
-                  fetchpriority="high"
-                  referrerpolicy="no-referrer"
-                  class="ct-hero-landscape-img"
-                />
-              </picture>
+              <img
+                id="ct-landscape-img"
+                src="${ROCKY_LANDSCAPE_URL}"
+                alt="Dark rugged mossy coastal rock formations along a calm silver-gray water horizon"
+                decoding="async"
+                fetchpriority="high"
+                referrerpolicy="no-referrer"
+                class="ct-hero-landscape-img"
+              />
               <div id="ct-landscape-fallback" class="ct-hero-landscape-fallback" style="display: none;"></div>
+              <div aria-hidden="true" class="ct-water-shimmer"></div>
             </div>
           </div>
 
@@ -447,7 +443,7 @@ export function renderLandingPage(container) {
                   <div class="ct-center-sub">Total Lane Emissions · Rotterdam → Newark · GLEC V3 Certified</div>
 
                   <div class="ct-center-chart-wrap" aria-hidden="true">
-                    <svg viewBox="0 0 320 56" width="100%" height="56" style="display: block; overflow: visible;">
+                    <svg viewBox="0 0 320 42" width="100%" height="42" style="display: block; overflow: visible;">
                       <defs>
                         <linearGradient id="ct-hero-area-fill" x1="0" y1="0" x2="0" y2="1">
                           <stop offset="0%" stop-color="#34D399" stop-opacity="0.32" />
