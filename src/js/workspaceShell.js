@@ -158,7 +158,7 @@ export function mountWorkspaceShell(container, { activeRoute, title, renderConte
             </button>
             <button type="button" data-dock-nav="shipments" ${activeRoute === 'shipments' ? 'aria-current="page"' : ''} aria-label="Shipments (${shipments.length})" class="cb-dock-btn lg:hidden">
               ${icon('truck', 18)}
-              <span class="absolute right-px top-0.5 h-[18px] min-w-[18px] rounded-full bg-[var(--cb-mint)] px-[5px] text-center text-[11px] font-bold leading-[18px] text-[#14202a]">${shipments.length}</span>
+              <span class="absolute right-px top-0.5 h-[18px] min-w-[18px] rounded-full bg-[var(--cb-mint)] px-[5px] text-center text-[11px] font-bold leading-[18px] text-[#072416]">${shipments.length}</span>
             </button>
             <span class="mx-1 my-2.5 w-px bg-white/15 lg:hidden" aria-hidden="true"></span>
 
@@ -278,7 +278,7 @@ export function mountWorkspaceShell(container, { activeRoute, title, renderConte
                   })}</div>`
                 : ''
             }
-            <div id="cb-co2-pill" class="ml-auto inline-flex h-[34px] items-center gap-[7px] rounded-full bg-[var(--cb-mint)] pl-3 pr-[13px] text-[13px] font-semibold text-[#14202a] [.cb[data-palette=mono][data-theme=dark]_&]:bg-[var(--cb-glass-2)] [.cb[data-palette=mono][data-theme=dark]_&]:text-[var(--cb-text)] [.cb[data-palette=mono]:not([data-theme=dark])_&]:shadow-[inset_0_0_0_1px_var(--cb-line)]" title="Live tracked Scope 3 Cat 4 & 9 freight emissions">
+            <div id="cb-co2-pill" class="ml-auto inline-flex h-[34px] items-center gap-[7px] rounded-full bg-[var(--cb-mint)] pl-3 pr-[13px] text-[13px] font-semibold text-[#072416] [.cb[data-palette=mono][data-theme=dark]_&]:bg-[var(--cb-glass-2)] [.cb[data-palette=mono][data-theme=dark]_&]:text-[var(--cb-text)] [.cb[data-palette=mono]:not([data-theme=dark])_&]:shadow-[inset_0_0_0_1px_var(--cb-line)]" title="Live tracked Scope 3 Cat 4 & 9 freight emissions">
               <span class="cb-ping relative h-[7px] w-[7px] rounded-full bg-current" aria-hidden="true"></span>
               ${odometerHtml(totalCo2e, 1)}
               <span class="font-medium max-sm:hidden">kg CO₂e tracked</span>
@@ -470,7 +470,7 @@ export function mountWorkspaceShell(container, { activeRoute, title, renderConte
     toastStack.innerHTML = list
       .map(
         (t) =>
-          `<div class="cb-pop-in pointer-events-auto flex max-w-[min(420px,calc(100vw-36px))] items-center gap-2.5 rounded-full bg-[var(--cb-pill)] py-2.5 pl-2.5 pr-4 text-[13.5px] font-semibold text-[var(--cb-on-pill)] shadow-[var(--cb-shadow-pop)]"><span class="grid h-[26px] w-[26px] flex-none place-items-center rounded-full bg-[var(--cb-mint)] text-[#14202a] shadow-[inset_0_0_0_1px_rgba(0,0,0,.08)]">${icon('check', 14, '', 2.4)}</span>${esc(t.text)}</div>`
+          `<div class="cb-pop-in pointer-events-auto flex max-w-[min(420px,calc(100vw-36px))] items-center gap-2.5 rounded-full bg-[var(--cb-pill)] py-2.5 pl-2.5 pr-4 text-[13.5px] font-semibold text-[var(--cb-on-pill)] shadow-[var(--cb-shadow-pop)]"><span class="grid h-[26px] w-[26px] flex-none place-items-center rounded-full bg-[var(--cb-mint)] text-[#072416] shadow-[inset_0_0_0_1px_rgba(0,0,0,.08)]">${icon('check', 14, '', 2.4)}</span>${esc(t.text)}</div>`
       )
       .join('');
   };

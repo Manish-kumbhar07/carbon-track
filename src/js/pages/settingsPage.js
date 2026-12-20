@@ -25,10 +25,10 @@ const SET_TABS = [
 ];
 
 const PALETTE_OPTS = [
+  { id: 'sage', label: 'Forest', sw: ['#0e3b22', '#15803d', '#86efac', '#e7f5ec'] },
   { id: 'mono', label: 'Mono', sw: ['#121212', '#ffffff', '#e2e2de', '#a6a6a1'] },
   { id: 'pastel', label: 'Pastel', sw: ['#a9d2f1', '#a7e1ca', '#f1e08f', '#f6b4a3'] },
   { id: 'ocean', label: 'Ocean', sw: ['#173f5f', '#9fcbef', '#9fdce0', '#8fc6d6'] },
-  { id: 'sage', label: 'Sage', sw: ['#234a3a', '#bfe0c4', '#ece2a8', '#e9c9a7'] },
 ];
 
 const NOTIFY_ITEMS = [

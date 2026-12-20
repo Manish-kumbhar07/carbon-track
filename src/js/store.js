@@ -138,7 +138,7 @@ function loadInitialPersisted() {
               parsed.corbelPalette === 'ocean' ||
               parsed.corbelPalette === 'sage')
               ? parsed.corbelPalette
-              : 'mono',
+              : 'sage',
         };
       }
     }
@@ -155,7 +155,7 @@ function loadInitialPersisted() {
     selectedSupplierId: '',
     corbelTheme: 'light',
     corbelPaletteCustomized: false,
-    corbelPalette: 'mono',
+    corbelPalette: 'sage',
   };
 }
 
@@ -455,20 +455,24 @@ const PROTECTED_ROUTES = new Set([
 // Hydrate session cleanly via server session cookie on startup
 apiMe()
   .then(async (res) => {
+    const wasAuthenticated = state.isAuthenticated;
     state.authResolved = true;
     state.isAuthenticated = true;
     applyOrgFromApi(res.organization, res.user?.email || '');
     await hydrateWorkspaceData();
     persist();
-    notifyRoute();
+    if (PROTECTED_ROUTES.has(state.route) || !wasAuthenticated) {
+      notifyRoute();
+    }
   })
   .catch(() => {
+    const wasAuthenticated = state.isAuthenticated;
     state.authResolved = true;
     state.isAuthenticated = false;
     setToken('');
     if (PROTECTED_ROUTES.has(state.route)) {
       navigate('landing', { isBack: true });
-    } else {
+    } else if (wasAuthenticated) {
       notifyRoute();
     }
   });
@@ -565,7 +569,7 @@ export function setCorbelTheme(theme) {
 
 export function setCorbelPalette(palette) {
   const valid = palette === 'mono' || palette === 'pastel' || palette === 'ocean' || palette === 'sage';
-  state.corbelPalette = valid ? palette : 'mono';
+  state.corbelPalette = valid ? palette : 'sage';
   state.corbelPaletteCustomized = true;
   persist();
   notifyTheme();

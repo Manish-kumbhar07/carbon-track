@@ -6,13 +6,20 @@ import {
   formatDisplayDate,
   GLEC_FACTORS,
 } from '../emissions.js';
-import { apiGetVerifySamples, apiVerifyHash } from '../api.js';
+import { apiVerifyHash } from '../api.js';
 import { getState, login, navigate, startRegister } from '../store.js';
 import { esc, icon } from '../ui.js';
 
 const THEME_STORAGE_KEY = 'ct_landing_theme';
-const ROCKY_LANDSCAPE_URL =
-  'https://res.cloudinary.com/dgqd54pbl/image/upload/v1795585901/be227430-cfc2-44eb-89c5-dc2ffaf0a1ae_hbgoyn.jpg';
+let hasPlayedBrandIntro = false;
+
+const HERO_ROTATING_PHRASES = [
+  'greener tomorrow.',
+  'cleaner air.',
+  'verified data.',
+  'lower footprint.',
+  'trusted proof.',
+];
 
 const WORKFLOW_STEPS = [
   {
@@ -80,24 +87,45 @@ const WORKFLOW_STEPS = [
 const ABOUT_FREIGHT_CARDS = [
   {
     base: '/src/assets/images/opt/freight_truck',
-    alt: 'Commercial heavy freight truck hauling containerized industrial cargo along a paved national highway',
-    tag: 'Road Freight · Scope 3 Cat 4 & 9',
+    alt: 'Heavy semi-trailer freight truck hauling cargo along an interstate highway',
+    tag: 'Road Freight · 0.080 kg CO₂e/t·km',
     title: 'Primary Highway Dispatch',
-    detail: 'Capture weight, corridor distance, and vehicle class from everyday carrier bills.',
+    detail: 'Capture tonnage, lane kilometers, and truck class straight from everyday carrier bills.',
   },
   {
     base: '/src/assets/images/opt/rail_corridor',
-    alt: 'Dedicated freight railway corridor with intermodal container wagons crossing regional rail infrastructure',
-    tag: 'Intermodal Rail · Mode Shift',
+    alt: 'Double-stack intermodal container freight train travelling along a main railway corridor',
+    tag: 'Intermodal Rail · 0.030 kg CO₂e/t·km',
     title: 'Lower-Carbon Rail Corridors',
-    detail: 'Model road-to-rail lane transitions with cost-per-kg CO₂e avoided before tender renewals.',
+    detail: 'Model road-to-rail lane shifts with cost-per-kg CO₂e avoided ahead of tender renewals.',
   },
   {
     base: '/src/assets/images/opt/maritime_port',
-    alt: 'Deep-water container port cranes loading export freight vessels at a coastal maritime terminal',
-    tag: 'Maritime Ports · Export Lanes',
-    title: 'Cross-Border Supply Chains',
-    detail: 'Equip SME exporters with verifiable PDF disclosures that meet global buyer mandates.',
+    alt: 'Ocean container ship loaded with intermodal cargo containers and deck cranes in harbor',
+    tag: 'Maritime Ports · 0.016 kg CO₂e/t·km',
+    title: 'Cross-Border Ocean Lanes',
+    detail: 'Equip SME exporters with SHA-256 sealed Scope 3 reports accepted by global buyers.',
+  },
+  {
+    base: '/src/assets/images/opt/air_cargo',
+    alt: 'Boeing 747-8F cargo freighter aircraft with nose door open being loaded at night',
+    tag: 'Air Cargo · 0.600 kg CO₂e/t·km',
+    title: 'Express Air Freighters',
+    detail: 'Track time-critical air legs separately so high-intensity lanes never skew fleet averages.',
+  },
+  {
+    base: '/src/assets/images/opt/electric_van',
+    alt: 'Modern electric commercial delivery van parked on a city street for last-mile distribution',
+    tag: 'Electric Last-Mile · EV Fleet',
+    title: 'Zero-Tailpipe Urban Vans',
+    detail: 'Credit electrified regional depots and city parcel deliveries under ISO 14083 accounting.',
+  },
+  {
+    base: '/src/assets/images/opt/inland_barge',
+    alt: 'Container barge vessel carrying stacked shipping containers along an inland river waterway',
+    tag: 'Inland Waterway · River Freight',
+    title: 'Low-Intensity Barge Routes',
+    detail: 'Quantify river and canal container moves for industrial corridors near coastal ports.',
   },
 ];
 
@@ -156,10 +184,9 @@ const METHODOLOGY_TABS = [
 
 const SECTION_RAIL_ITEMS = [
   { id: 'hero-sec', label: 'Overview' },
-  { id: 'proof', label: 'Reliability' },
+  { id: 'proof', label: 'Standards' },
   { id: 'workflow', label: 'Workflow' },
   { id: 'estimator', label: 'Estimator' },
-  { id: 'verify-demo', label: 'Live Verify' },
   { id: 'accuracy', label: 'Accuracy' },
   { id: 'corridors', label: 'Corridors' },
 ];
@@ -225,52 +252,87 @@ export function renderLandingPage(container) {
 
   let displayedHeadlineVal = calculateCo2eKg(simWeight, simDistance, simVehicle) || 0;
   let tweenRafId = 0;
-  let loadedSamples = [];
+
+  const shouldShowIntro =
+    !hasPlayedBrandIntro &&
+    !(typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  if (shouldShowIntro) hasPlayedBrandIntro = true;
+
+  const marqueeCardMarkup = (card, isClone = false) => `
+    <article class="ct-gallery-card ct-marquee-card"${isClone ? ' aria-hidden="true"' : ''}>
+      ${pictureMarkup(
+        card.base,
+        isClone ? '' : card.alt,
+        '(max-width: 768px) 82vw, 376px',
+        'loading="lazy" decoding="async"'
+      )}
+      <div class="ct-gallery-overlay">
+        <div class="ct-gallery-tag">${card.tag}</div>
+        <h3>${card.title}</h3>
+        <p>${card.detail}</p>
+      </div>
+    </article>
+  `;
 
   container.innerHTML = `
     <div id="top" class="ct-landing ${currentTheme === 'dark' ? 'dark' : ''}">
       <a href="#ct-main-content" class="ct-skip-link">Skip to main content</a>
 
-      <!-- Strict 3-Zone Top Bar Contract -->
+      <!-- Full-Width Official Top Navigation Bar -->
       <header class="ct-nav-header">
-        <div class="ct-container ct-nav-inner">
-          <button type="button" data-nav="landing" class="ct-brand" aria-label="CarbonTrack home">
-            <span class="ct-brand-mark" aria-hidden="true">${icon('leaf', 15)}</span>
-            <span>CarbonTrack</span>
-          </button>
+        <div class="ct-nav-shell">
+          <div class="ct-nav-inner">
+            <button type="button" data-nav="landing" class="ct-brand" aria-label="CarbonTrack home">
+              <span class="ct-brand-mark ct-brand-mark-lg" aria-hidden="true">${icon('leaf', 18)}</span>
+              <span class="ct-nav-divider" aria-hidden="true"></span>
+              <span class="ct-brand-text">
+                <span class="ct-brand-name">CarbonTrack</span>
+                <span class="ct-brand-sub">India's Carbon Intelligence Platform</span>
+              </span>
+            </button>
 
-          <nav class="ct-nav-links" aria-label="Primary navigation">
-            <a href="#workflow" class="ct-nav-link">How It Works</a>
-            <a href="#estimator" class="ct-nav-link">Estimator</a>
-            <button type="button" id="ct-open-meth" class="ct-nav-link">Methodology</button>
-            <button type="button" id="ct-open-verify" class="ct-nav-link">Verification</button>
-            <button type="button" id="ct-open-about" class="ct-nav-link">About Us</button>
-          </nav>
+            <nav class="ct-nav-links" aria-label="Primary navigation">
+              <a href="#workflow" class="ct-nav-link">How It Works</a>
+              <a href="#estimator" class="ct-nav-link">Estimator</a>
+              <button type="button" id="ct-open-meth" class="ct-nav-link">Methodology</button>
+              <button type="button" id="ct-open-verify" class="ct-nav-link">Verification</button>
+              <button type="button" id="ct-open-about" class="ct-nav-link">About Us</button>
+            </nav>
 
-          <div class="ct-nav-actions">
-            <button type="button" id="ct-portal-btn" class="ct-btn ct-btn-primary">
-              ${isAuthenticated ? 'Open Dashboard →' : 'Supplier Portal →'}
+            <div class="ct-nav-actions">
+              <span class="ct-nav-divider" aria-hidden="true"></span>
+              <button type="button" id="ct-portal-btn" class="ct-nav-portal-btn">
+                <span>${isAuthenticated ? 'Open Dashboard' : 'Supplier Portal'}</span>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M5 12h14" />
+                  <path d="m12 5 7 7-7 7" />
+                </svg>
+              </button>
+            </div>
+
+            <button type="button" id="ct-mobile-menu-btn" class="ct-mobile-toggle" aria-expanded="false" aria-controls="ct-mobile-drawer" aria-label="Toggle navigation menu">
+              ${icon('menu', 19)}
             </button>
           </div>
 
-          <button type="button" id="ct-mobile-menu-btn" class="ct-mobile-toggle" aria-expanded="false" aria-controls="ct-mobile-drawer" aria-label="Toggle navigation menu">
-            ${icon('menu', 19)}
-          </button>
-        </div>
-
-        <div id="ct-mobile-drawer" class="ct-mobile-drawer" aria-label="Mobile navigation">
-          <a href="#workflow" class="ct-nav-link">How It Works</a>
-          <a href="#estimator" class="ct-nav-link">Lane Estimator</a>
-          <button type="button" id="ct-mobile-meth" class="ct-nav-link" style="text-align: left;">Methodology</button>
-          <button type="button" id="ct-mobile-verify" class="ct-nav-link" style="text-align: left;">Verification</button>
-          <button type="button" id="ct-mobile-about" class="ct-nav-link" style="text-align: left;">About Us</button>
-          <button type="button" id="ct-mobile-theme-btn" class="ct-btn ct-btn-secondary" style="width: 100%; justify-content: space-between;" aria-pressed="${currentTheme === 'dark'}">
-            <span>Appearance</span>
-            <span id="ct-mobile-theme-lbl">${currentTheme === 'dark' ? 'Dark Mode' : 'Light Mode'}</span>
-          </button>
-          <button type="button" id="ct-mobile-portal" class="ct-btn ct-btn-primary" style="width: 100%;">
-            ${isAuthenticated ? 'Open Dashboard →' : 'Supplier Portal →'}
-          </button>
+          <div id="ct-mobile-drawer" class="ct-mobile-drawer" aria-label="Mobile navigation">
+            <a href="#workflow" class="ct-nav-link">How It Works</a>
+            <a href="#estimator" class="ct-nav-link">Estimator</a>
+            <button type="button" id="ct-mobile-meth" class="ct-nav-link" style="text-align: left;">Methodology</button>
+            <button type="button" id="ct-mobile-verify" class="ct-nav-link" style="text-align: left;">Verification</button>
+            <button type="button" id="ct-mobile-about" class="ct-nav-link" style="text-align: left;">About Us</button>
+            <button type="button" id="ct-mobile-theme-btn" class="ct-btn ct-btn-secondary" style="width: 100%; justify-content: space-between;" aria-pressed="${currentTheme === 'dark'}">
+              <span>Appearance</span>
+              <span id="ct-mobile-theme-lbl">${currentTheme === 'dark' ? 'Dark Mode' : 'Light Mode'}</span>
+            </button>
+            <button type="button" id="ct-mobile-portal" class="ct-nav-portal-btn" style="width: 100%; justify-content: center;">
+              <span>${isAuthenticated ? 'Open Dashboard' : 'Supplier Portal'}</span>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14" />
+                <path d="m12 5 7 7-7 7" />
+              </svg>
+            </button>
+          </div>
         </div>
       </header>
 
@@ -307,231 +369,272 @@ export function renderLandingPage(container) {
       <main id="ct-main-content" tabindex="-1">
         <!-- Hero Section -->
         <section id="hero-sec" class="ct-hero" aria-labelledby="ct-hero-heading">
-          <!-- Panoramic Rocky Shoreline / Mountain Parallax Backdrop (from PlasmaOne) -->
+          <!-- Full-Bleed Responsive Hero Background Image (Desktop + Mobile) -->
           <div class="ct-hero-landscape" aria-hidden="true">
             <div id="ct-landscape-parallax" class="ct-hero-landscape-inner">
-              <img
-                id="ct-landscape-img"
-                src="${ROCKY_LANDSCAPE_URL}"
-                alt="Dark rugged mossy coastal rock formations along a calm silver-gray water horizon"
-                decoding="async"
-                fetchpriority="high"
-                referrerpolicy="no-referrer"
-                class="ct-hero-landscape-img"
-              />
+              <picture class="ct-hero-landscape-picture">
+                <source media="(max-width: 768px)" srcset="/assets/aistudio/image_ba6e2783.png" />
+                <img
+                  id="ct-landscape-img"
+                  src="/assets/aistudio/image_eb1a522d.png"
+                  alt=""
+                  decoding="async"
+                  fetchpriority="high"
+                  class="ct-hero-landscape-img"
+                />
+              </picture>
               <div id="ct-landscape-fallback" class="ct-hero-landscape-fallback" style="display: none;"></div>
-              <div aria-hidden="true" class="ct-water-shimmer"></div>
             </div>
+            <div class="ct-hero-scrim"></div>
           </div>
 
           <div class="ct-container ct-hero-content">
             <div class="ct-hero-grid">
               <h1 id="ct-hero-heading" class="ct-hero-title">
                 Every shipment,
-                <span class="ct-hero-title-accent">tender-ready.</span>
+                <span class="ct-hero-rotator">
+                  <span id="ct-hero-rotating-phrase" class="ct-hero-title-accent ct-hero-rotator-text">greener tomorrow.</span>
+                </span>
               </h1>
 
               <p class="ct-hero-sub">
-                Turn everyday carrier bills into buyer-accepted Scope 3 reports — without expensive enterprise software.
+                Turn everyday carrier bills into accurate Scope 3 reports —<br class="ct-hero-br" />
+                with real emissions data, for a sustainable India.
               </p>
 
-              <div class="ct-hero-form-wrap">
-                <p class="ct-hero-form-caption">Ready to seal real monthly supplier PDFs?</p>
-                <form id="ct-hero-form" novalidate>
-                  <div id="ct-hero-form-box" class="ct-hero-form-box">
-                    <span class="ct-hero-form-icon" aria-hidden="true">${icon('mail', 16)}</span>
-                    <label for="ct-hero-email" class="sr-only">Work email address</label>
-                    <input
-                      id="ct-hero-email"
-                      name="email"
-                      type="email"
-                      autocomplete="email"
-                      placeholder="Enter your work email"
-                      class="ct-hero-inline-input"
-                      aria-invalid="false"
-                      aria-describedby="ct-hero-err"
-                    />
-                    <button type="submit" class="ct-btn ct-btn-primary">Create Supplier Workspace</button>
-                  </div>
-                  <p id="ct-hero-err" class="ct-form-status" role="status" aria-live="polite"></p>
-                </form>
-
-                <div class="ct-tertiary-links">
-                  <button type="button" id="ct-hero-verify-link" class="ct-text-link">Verify a Report Hash</button>
-                  <button type="button" data-nav="directory" class="ct-text-link">Browse Supplier Directory</button>
-                </div>
+              <div class="ct-hero-ctas">
+                <button type="button" id="ct-hero-workspace-btn" class="ct-hero-btn-primary">
+                  <span>${isAuthenticated ? 'Open Dashboard' : 'Join Us'}</span>
+                  <span aria-hidden="true">→</span>
+                </button>
+                <a href="#workflow" id="ct-hero-learn-btn" class="ct-hero-btn-secondary">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z" />
+                    <path d="M14 2v6h6" />
+                    <line x1="8" y1="13" x2="16" y2="13" />
+                    <line x1="8" y1="17" x2="13" y2="17" />
+                  </svg>
+                  <span>Learn More</span>
+                </a>
               </div>
-            </div>
 
-            <!-- Floating 3-Card Product Visualization Over Mountain Backdrop -->
-            <div class="ct-hero-stage" aria-label="Carrier bill to verified Scope 3 report workflow preview">
-              <!-- Curved Glowing Green Connectors (Left -> Center -> Right) -->
-              <svg class="ct-hero-curves" viewBox="0 0 680 140" preserveAspectRatio="none" aria-hidden="true">
-                <defs>
-                  <filter id="ct-glow" x="-30%" y="-30%" width="160%" height="160%">
-                    <feGaussianBlur stdDeviation="2.5" result="blur" />
-                    <feMerge>
-                      <feMergeNode in="blur" />
-                      <feMergeNode in="SourceGraphic" />
-                    </feMerge>
-                  </filter>
-                  <linearGradient id="ct-curve-grad-l" x1="0%" y1="50%" x2="100%" y2="50%">
-                    <stop offset="0%" stop-color="#10B981" stop-opacity="0.45" />
-                    <stop offset="100%" stop-color="#34D399" stop-opacity="0.95" />
-                  </linearGradient>
-                  <linearGradient id="ct-curve-grad-r" x1="0%" y1="50%" x2="100%" y2="50%">
-                    <stop offset="0%" stop-color="#34D399" stop-opacity="0.95" />
-                    <stop offset="100%" stop-color="#10B981" stop-opacity="0.45" />
-                  </linearGradient>
-                </defs>
-
-                <!-- Left Card -> Center Card -->
-                <path
-                  d="M 162 70 C 172 70, 178 70, 188 70"
-                  fill="none"
-                  stroke="url(#ct-curve-grad-l)"
-                  stroke-width="2"
-                  filter="url(#ct-glow)"
-                />
-                <circle cx="162" cy="70" r="3" fill="#34D399" filter="url(#ct-glow)" />
-                <circle cx="188" cy="70" r="3" fill="#34D399" filter="url(#ct-glow)" />
-
-                <!-- Center Card -> Right Card -->
-                <path
-                  d="M 492 70 C 502 70, 508 70, 518 70"
-                  fill="none"
-                  stroke="url(#ct-curve-grad-r)"
-                  stroke-width="2"
-                  filter="url(#ct-glow)"
-                />
-                <circle cx="492" cy="70" r="3" fill="#34D399" filter="url(#ct-glow)" />
-                <circle cx="518" cy="70" r="3" fill="#34D399" filter="url(#ct-glow)" />
-              </svg>
-
-              <div class="ct-hero-cards">
-                <!-- Left Card: Carrier Bill Input -->
-                <article class="ct-glass-card ct-glass-side ct-glass-left">
-                  <div class="ct-pipe-icon-box" aria-hidden="true">${icon('fileCheck', 15)}</div>
-                  <h2 class="ct-pipe-card-title">Carrier Bill Input</h2>
-                  <p class="ct-pipe-card-sub">BOL #8842 · Rotterdam → Newark</p>
-                  <p class="ct-pipe-card-spec ct-tabular">18.4 t · Ocean Freight</p>
-                </article>
-
-                <!-- Center Card: Verified Scope 3 Shipment Emissions -->
-                <article class="ct-glass-card ct-glass-center">
-                  <div class="ct-center-head">
-                    <span class="ct-center-head-title">Verified Scope 3 Shipment Emissions</span>
-                    <button
-                      type="button"
-                      id="ct-hero-card-verify-btn"
-                      class="ct-verified-pill-btn"
-                      aria-label="Inspect SHA-256 verification seal"
-                    >
-                      ${icon('shieldCheck', 12)}
-                      <span>SHA-256 Verified</span>
-                    </button>
-                  </div>
-
-                  <div class="ct-center-metric-row ct-tabular">
-                    <span class="ct-center-metric">482.4 t CO₂e</span>
-                    <span class="ct-center-delta">↓ -14.2% MoM</span>
-                  </div>
-                  <div class="ct-center-sub">Total Lane Emissions · Rotterdam → Newark · GLEC V3 Certified</div>
-
-                  <div class="ct-center-chart-wrap" aria-hidden="true">
-                    <svg viewBox="0 0 320 42" width="100%" height="42" style="display: block; overflow: visible;">
-                      <defs>
-                        <linearGradient id="ct-hero-area-fill" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stop-color="#34D399" stop-opacity="0.32" />
-                          <stop offset="100%" stop-color="#34D399" stop-opacity="0.01" />
-                        </linearGradient>
-                      </defs>
-                      <line x1="0" y1="12" x2="320" y2="12" stroke="rgba(255,255,255,0.07)" stroke-width="1" />
-                      <line x1="0" y1="30" x2="320" y2="30" stroke="rgba(255,255,255,0.07)" stroke-width="1" />
-                      <line x1="0" y1="48" x2="320" y2="48" stroke="rgba(255,255,255,0.07)" stroke-width="1" />
-
-                      <path
-                        d="M 4 14 C 44 22, 76 24, 114 21 C 154 18, 178 36, 210 36 C 242 36, 270 38, 316 46 L 316 54 L 4 54 Z"
-                        fill="url(#ct-hero-area-fill)"
-                      />
-                      <path
-                        d="M 4 14 C 44 22, 76 24, 114 21 C 154 18, 178 36, 210 36 C 242 36, 270 38, 316 46"
-                        fill="none"
-                        stroke="#34D399"
-                        stroke-width="1.8"
-                        stroke-linecap="round"
-                      />
-                      <circle cx="316" cy="46" r="3" fill="#34D399" />
+              <!-- Dual Frosted Emissions Stats Pill -->
+              <div class="ct-hero-stats-pill" role="region" aria-label="Platform emissions summary">
+                <div class="ct-hero-stat">
+                  <span class="ct-hero-stat-icon" aria-hidden="true">
+                    <svg width="34" height="34" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M8 25c0-10.5 6.8-18.5 18-19 0 11.2-7.8 18-18 19Z" />
+                      <path d="M8 25 22 10" />
                     </svg>
-                    <div class="ct-center-axis ct-tabular">
-                      <span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span>
+                  </span>
+                  <div class="ct-hero-stat-body">
+                    <div id="ct-hero-stat-co2" class="ct-hero-stat-val ct-tabular">482.41 <span>tCO<sub>2</sub>e</span></div>
+                    <div class="ct-hero-stat-lbl-row">
+                      <span>Total CO<sub>2</sub> Emissions</span>
+                      <button
+                        type="button"
+                        id="ct-stat-info-co2"
+                        class="ct-hero-info-btn"
+                        aria-expanded="false"
+                        aria-controls="ct-popover-co2"
+                        aria-label="About Total CO2 Emissions metric"
+                      >i</button>
                     </div>
                   </div>
-
-                  <div class="ct-center-foot ct-tabular">
-                    <span>Carrier: <strong>Maersk Line</strong></span>
-                    <span aria-hidden="true">|</span>
-                    <span>Hash: <strong style="font-family: var(--ct-font-mono);">416bb…e2a</strong></span>
-                    <span aria-hidden="true">|</span>
-                    <span>Status: <strong>Tender-Ready</strong></span>
+                  <div id="ct-popover-co2" class="ct-stat-popover" role="dialog" aria-label="Total CO2 Emissions methodology note" hidden>
+                    <p>Calculated using deterministic GLEC Framework v3 &amp; ISO 14083 well-to-wheel factors with a ±12% reporting band.</p>
+                    <button type="button" id="ct-pop-open-meth" class="ct-stat-popover-link">View Methodology →</button>
                   </div>
-                </article>
+                </div>
 
-                <!-- Right Card: Tender-Ready Seal -->
-                <article class="ct-glass-card ct-glass-side ct-glass-right">
-                  <div class="ct-pipe-icon-box" aria-hidden="true">${icon('shieldCheck', 15)}</div>
-                  <h2 class="ct-pipe-card-title">Tender-Ready Seal</h2>
-                  <p class="ct-pipe-card-sub">SHA-256 Sealed PDF</p>
-                  <p class="ct-pipe-card-spec ct-tabular">Buyer-Accepted · ±12%</p>
-                </article>
+                <span class="ct-hero-stat-divider" aria-hidden="true"></span>
+
+                <div class="ct-hero-stat">
+                  <span class="ct-hero-stat-icon" aria-hidden="true">
+                    <svg width="36" height="36" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M3 9h15v13H3z" />
+                      <path d="M18 13h5l4 4v5h-9z" />
+                      <circle cx="8.5" cy="23.5" r="2.6" />
+                      <circle cx="22.5" cy="23.5" r="2.6" />
+                    </svg>
+                  </span>
+                  <div class="ct-hero-stat-body">
+                    <div id="ct-hero-stat-shipments" class="ct-hero-stat-val ct-tabular">12,530</div>
+                    <div class="ct-hero-stat-lbl-row">
+                      <span>Shipments Analysed</span>
+                      <button
+                        type="button"
+                        id="ct-stat-info-shipments"
+                        class="ct-hero-info-btn"
+                        aria-expanded="false"
+                        aria-controls="ct-popover-shipments"
+                        aria-label="About Shipments Analysed metric"
+                      >i</button>
+                    </div>
+                  </div>
+                  <div id="ct-popover-shipments" class="ct-stat-popover" role="dialog" aria-label="Shipments Analysed data note" hidden>
+                    <p>Covers road, rail, sea, and air lanes across Indian freight corridors with carrier-bill provenance preserved.</p>
+                    <button type="button" data-nav="directory" class="ct-stat-popover-link">Browse Directory →</button>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
+
+          <!-- Full-Width Edge-to-Edge Dark Forest Feature Strip -->
+          <div class="ct-hero-strip-wrap">
+            <div class="ct-container ct-hero-strip-inner">
+              <div class="ct-hero-feature-bar" role="navigation" aria-label="Platform highlights">
+                <button type="button" id="ct-feat-calc" class="ct-hero-feat-item">
+                  <svg width="30" height="30" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="15" width="4" height="8" rx="1" />
+                    <rect x="9" y="11" width="4" height="12" rx="1" />
+                    <rect x="15" y="7" width="4" height="16" rx="1" />
+                    <rect x="21" y="13" width="4" height="10" rx="1" />
+                    <path d="M2 23h24" />
+                  </svg>
+                  <span>Accurate Emissions<br />Calculation</span>
+                </button>
+
+                <span class="ct-hero-feat-sep" aria-hidden="true"></span>
+
+                <button type="button" id="ct-feat-verify" class="ct-hero-feat-item">
+                  <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 2 4 5v6c0 5.25 3.4 9.74 8 11 4.6-1.26 8-5.75 8-11V5l-8-3Z" />
+                    <path d="m9 12 2 2 4-4" />
+                  </svg>
+                  <span>Verified &amp; Trusted Data</span>
+                </button>
+
+                <span class="ct-hero-feat-sep" aria-hidden="true"></span>
+
+                <button type="button" id="ct-feat-climate" class="ct-hero-feat-item">
+                  <svg width="29" height="29" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 10h18" />
+                    <path d="M12 3 3 9h18L12 3Z" />
+                    <path d="M6 10v8" />
+                    <path d="M10 10v8" />
+                    <path d="M14 10v8" />
+                    <path d="M18 10v8" />
+                    <path d="M3 20h18" />
+                  </svg>
+                  <span>Supports India's<br />Climate Goals</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Decorative India Gate & Sustainable City Skyline Line Art -->
+            <svg class="ct-hero-strip-skyline" viewBox="0 0 560 92" fill="none" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
+              <!-- Rolling horizon road curve -->
+              <path d="M0 90 C130 68, 250 76, 370 68 C450 63, 510 60, 560 66" stroke="#6EE79D" stroke-opacity="0.28" stroke-width="1.2" />
+              <path d="M170 90 C280 78, 410 80, 560 88" stroke="#6EE79D" stroke-opacity="0.2" stroke-width="1" />
+              <!-- Left city silhouette -->
+              <g stroke="#86EFAC" stroke-opacity="0.62" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M238 89 V68 H250 V89" />
+                <path d="M242 73 H246 M242 78 H246" stroke-opacity="0.45" />
+                <path d="M254 89 V59 H266 V89" />
+                <path d="M258 64 H262 M258 70 H262 M258 76 H262 M258 82 H262" stroke-opacity="0.45" />
+                <path d="M270 89 V48 H286 V89" />
+                <path d="M274 54 H282 M274 60 H282 M274 66 H282 M274 72 H282 M274 78 H282" stroke-opacity="0.45" />
+                <path d="M290 89 V60 H304 V89" />
+                <path d="M294 66 H300 M294 72 H300 M294 78 H300" stroke-opacity="0.45" />
+                <path d="M308 89 V52 H321 V89" />
+                <path d="M312 58 H317 M312 64 H317 M312 70 H317 M312 76 H317" stroke-opacity="0.45" />
+                <!-- India Gate centerpiece -->
+                <path d="M332 89 V24 H396 V89" stroke-opacity="0.88" stroke-width="1.35" />
+                <path d="M326 24 H402" stroke-opacity="0.88" stroke-width="1.35" />
+                <path d="M336 24 V16 H392 V24" stroke-opacity="0.85" stroke-width="1.25" />
+                <path d="M342 16 V11 H386 V16" stroke-opacity="0.85" stroke-width="1.2" />
+                <path d="M350 11 C355 5, 373 5, 378 11" stroke-opacity="0.85" stroke-width="1.2" />
+                <path d="M336 30 H392" stroke-opacity="0.6" />
+                <path d="M336 36 H392" stroke-opacity="0.55" />
+                <!-- Central arch -->
+                <path d="M350 89 V58 C350 48, 378 48, 378 58 V89" stroke-opacity="0.92" stroke-width="1.4" />
+                <path d="M354 89 V60 C354 52, 374 52, 374 60 V89" stroke-opacity="0.48" />
+                <!-- Pillar accents -->
+                <path d="M340 44 V82 M344 44 V82 M384 44 V82 M388 44 V82" stroke-opacity="0.45" />
+                <path d="M339 48 H345 M383 48 H389" stroke-opacity="0.5" />
+                <!-- Right city silhouette -->
+                <path d="M406 89 V54 H422 V89" />
+                <path d="M410 60 H418 M410 66 H418 M410 72 H418 M410 78 H418" stroke-opacity="0.45" />
+                <path d="M426 89 V36 H442 V89" />
+                <path d="M434 36 V26" stroke-opacity="0.7" />
+                <path d="M430 42 H438 M430 49 H438 M430 56 H438 M430 63 H438 M430 70 H438 M430 77 H438" stroke-opacity="0.45" />
+                <path d="M446 89 V48 H460 V89" />
+                <path d="M450 54 H456 M450 61 H456 M450 68 H456 M450 75 H456" stroke-opacity="0.45" />
+                <path d="M464 89 V60 H478 V89" />
+                <path d="M468 66 H474 M468 72 H474 M468 78 H474" stroke-opacity="0.45" />
+                <path d="M482 89 V44 H496 V89" />
+                <path d="M486 50 H492 M486 57 H492 M486 64 H492 M486 71 H492 M486 78 H492" stroke-opacity="0.45" />
+                <path d="M500 89 V64 H514 V89" />
+                <path d="M504 70 H510 M504 76 H510" stroke-opacity="0.45" />
+                <!-- Stylized trees / greenery -->
+                <circle cx="226" cy="80" r="6" stroke-opacity="0.45" />
+                <path d="M226 86 V89" stroke-opacity="0.45" />
+                <circle cx="524" cy="79" r="6" stroke-opacity="0.48" />
+                <path d="M524 85 V89" stroke-opacity="0.48" />
+                <circle cx="538" cy="82" r="4.5" stroke-opacity="0.4" />
+                <path d="M538 86.5 V89" stroke-opacity="0.4" />
+              </g>
+              <line x1="212" y1="89" x2="552" y2="89" stroke="#86EFAC" stroke-opacity="0.55" stroke-width="1.2" />
+            </svg>
+          </div>
         </section>
 
-        <!-- Social Proof Bar + Testimonial + Deterministic Reliability Assurances -->
+        <!-- Aligned Standards & Reliability Band (No Third-Party Company Names) -->
         <section id="proof" class="ct-proof-band" aria-labelledby="ct-proof-heading">
           <div class="ct-container">
-            <h2 id="ct-proof-heading" class="sr-only">Adoption and verification guarantees</h2>
-            <div class="ct-proof-top-row">
-              <div class="ct-proof-metrics ct-tabular">
-                <div>
-                  <div class="ct-proof-metric-val">40+</div>
-                  <div class="ct-proof-metric-lbl">Freight suppliers across India generating primary disclosures</div>
-                </div>
-                <div>
-                  <div class="ct-proof-metric-val">Tata &amp; Mahindra</div>
-                  <div class="ct-proof-metric-lbl">Aligned for automotive &amp; OEM procurement tenders</div>
-                </div>
-                <div>
-                  <div class="ct-proof-metric-val">&lt; 3 min</div>
-                  <div class="ct-proof-metric-lbl">From carrier bill upload to sealed GLEC v3 PDF report</div>
-                </div>
+            <div class="ct-proof-header">
+              <div>
+                <p class="ct-section-kicker" style="margin-bottom: 6px;">Platform Standards</p>
+                <h2 id="ct-proof-heading" class="ct-proof-title">Built for transparent Scope 3 freight accounting.</h2>
               </div>
+              <p class="ct-proof-lead">
+                Deterministic formulas, published emission factors, and cryptographic seals across every shipment corridor.
+              </p>
+            </div>
 
-              <blockquote class="ct-testimonial-card">
-                <p class="ct-testimonial-quote">
-                  “We used to spend three weeks reconciling diesel receipts in spreadsheets before every OEM tender. CarbonTrack turned our monthly carrier bills into SHA-256 sealed GLEC v3 reports in under an hour.”
-                </p>
-                <footer class="ct-testimonial-author">
-                  Rajesh Nair · Logistics &amp; Sustainability Lead, Kaveri Auto Components Pvt Ltd (Pune)
-                </footer>
-              </blockquote>
+            <div class="ct-proof-metrics ct-tabular">
+              <div class="ct-proof-metric-cell">
+                <div class="ct-proof-metric-val">40+</div>
+                <div class="ct-proof-metric-lbl">Active reporting lanes across India</div>
+              </div>
+              <div class="ct-proof-metric-cell">
+                <div class="ct-proof-metric-val">6 Modes</div>
+                <div class="ct-proof-metric-lbl">Road, rail, sea, air, EV &amp; river barge</div>
+              </div>
+              <div class="ct-proof-metric-cell">
+                <div class="ct-proof-metric-val">ISO 14083</div>
+                <div class="ct-proof-metric-lbl">Aligned with GLEC Framework v3.0</div>
+              </div>
+              <div class="ct-proof-metric-cell">
+                <div class="ct-proof-metric-val">&lt; 3 min</div>
+                <div class="ct-proof-metric-lbl">Carrier bill upload to sealed PDF</div>
+              </div>
             </div>
 
             <div class="ct-reliability-row" aria-label="Engineering reliability guarantees">
-              <div class="ct-reliability-item">
-                <h3>Deterministic calculations</h3>
-                <p>No black-box estimates. Every figure traces cleanly to Mass (t) × Distance (km) × published GLEC factor.</p>
-              </div>
-              <div class="ct-reliability-item">
-                <h3>SHA-256 sealed reports</h3>
-                <p>Exported PDFs embed a cryptographic fingerprint that procurement teams can verify offline or live below.</p>
-              </div>
-              <div class="ct-reliability-item">
-                <h3>Aligned to GLEC v3 + ISO 14083</h3>
-                <p>Well-to-wheel transport factors paired with the official ±12% uncertainty range mandated for honest disclosure.</p>
-              </div>
+              <article class="ct-reliability-item">
+                <span class="ct-reliability-icon" aria-hidden="true">${icon('sliders', 18)}</span>
+                <div>
+                  <h3>Deterministic calculations</h3>
+                  <p>Every figure traces cleanly to Mass (t) × Distance (km) × published GLEC factor — zero black-box estimates.</p>
+                </div>
+              </article>
+              <article class="ct-reliability-item">
+                <span class="ct-reliability-icon" aria-hidden="true">${icon('shieldCheck', 18)}</span>
+                <div>
+                  <h3>SHA-256 sealed reports</h3>
+                  <p>Exported PDFs embed a cryptographic fingerprint verifiable anytime via the Verification tool in the top bar.</p>
+                </div>
+              </article>
+              <article class="ct-reliability-item">
+                <span class="ct-reliability-icon" aria-hidden="true">${icon('checkCircle', 18)}</span>
+                <div>
+                  <h3>Official ±12% uncertainty band</h3>
+                  <p>Well-to-wheel transport factors paired with the reporting interval mandated for honest Scope 3 disclosure.</p>
+                </div>
+              </article>
             </div>
           </div>
         </section>
@@ -695,32 +798,6 @@ export function renderLandingPage(container) {
                 ${isAuthenticated ? 'Open Full Lane Simulator →' : 'Save & Generate Buyer PDF →'}
               </button>
             </div>
-
-            <!-- Always-Visible Live SHA-256 Report Verification Demo -->
-            <div id="verify-demo" class="ct-verify-demo-card" aria-labelledby="ct-live-verify-title">
-              <div class="ct-verify-demo-head">
-                <div>
-                  <p class="ct-section-kicker" style="margin-bottom: 4px;">Live Verification Demo</p>
-                  <h3 id="ct-live-verify-title" style="margin: 0; font-size: 18px; font-weight: 700;">
-                    Verify a real report seal right now
-                  </h3>
-                  <p style="margin: 4px 0 0; font-size: 13.5px; color: var(--ct-ink-secondary);">
-                    Test one-click SHA-256 verification against pre-seeded Q3 2026 Indian SME reports, or paste your own seal.
-                  </p>
-                </div>
-                <button type="button" id="ct-demo-open-drawer" class="ct-btn ct-btn-secondary">
-                  Enter Custom Hash →
-                </button>
-              </div>
-
-              <div id="ct-verify-samples-list" class="ct-verify-samples-grid">
-                <div class="ct-sample-hash-card">
-                  <div style="font-size: 13px; color: var(--ct-ink-muted);">Loading pre-sealed sample reports…</div>
-                </div>
-              </div>
-
-              <div id="ct-verify-live-result" class="ct-verify-live-result" aria-live="polite"></div>
-            </div>
           </div>
         </section>
 
@@ -759,41 +836,52 @@ export function renderLandingPage(container) {
           </div>
         </section>
 
-        <!-- Freight Corridors Gallery (Lazy-Loaded Responsive AVIF + WebP) -->
+        <!-- Freight Corridors Slow Horizontal Marquee (6 Real Freight Mode Photos) -->
         <section id="corridors" class="ct-section ct-section-white" aria-labelledby="ct-corridors-heading">
           <div class="ct-container">
-            <p class="ct-section-kicker">Freight Coverage</p>
-            <h2 id="ct-corridors-heading" class="ct-section-heading">
-              Built for road, rail, and port dispatch reality.
-            </h2>
-            <p class="ct-section-lead">
-              Upload carrier bills across domestic trucking lanes, dedicated rail corridors, and containerized maritime exports in one ledger.
-            </p>
+            <div class="ct-corridors-head-row">
+              <div>
+                <p class="ct-section-kicker">Freight Coverage</p>
+                <h2 id="ct-corridors-heading" class="ct-section-heading">
+                  Six freight modes. One traceable ledger.
+                </h2>
+                <p class="ct-section-lead">
+                  Upload carrier bills across highway trucks, intermodal rail, container ships, air freighters, electric city vans, and river barges.
+                </p>
+              </div>
+              <button
+                type="button"
+                id="ct-marquee-toggle"
+                class="ct-marquee-toggle"
+                aria-pressed="false"
+                aria-label="Pause freight gallery scrolling"
+              >
+                Pause motion
+              </button>
+            </div>
+          </div>
 
-            <div class="ct-gallery-grid">
-              ${ABOUT_FREIGHT_CARDS.map(
-                (card) => `
-                <article class="ct-gallery-card">
-                  ${pictureMarkup(
-                    card.base,
-                    card.alt,
-                    '(max-width: 960px) 100vw, 33vw',
-                    'loading="lazy" decoding="async"'
-                  )}
-                  <div class="ct-gallery-overlay">
-                    <div class="ct-gallery-tag">${card.tag}</div>
-                    <h3>${card.title}</h3>
-                    <p>${card.detail}</p>
-                  </div>
-                </article>
-              `
-              ).join('')}
+          <div id="ct-marquee-shell" class="ct-marquee-shell" role="region" aria-label="Scrolling freight transport modes">
+            <div class="ct-marquee-track">
+              <div class="ct-marquee-group">
+                ${ABOUT_FREIGHT_CARDS.map((card) => marqueeCardMarkup(card, false)).join('')}
+              </div>
+              <div class="ct-marquee-group" aria-hidden="true">
+                ${ABOUT_FREIGHT_CARDS.map((card) => marqueeCardMarkup(card, true)).join('')}
+              </div>
+            </div>
+          </div>
+
+          <div class="ct-container">
+            <div class="ct-corridors-attribution">
+              <span>Hover any card or use the button above to pause scrolling.</span>
+              <span>Photography: Wikimedia Commons (CC-licensed real freight operations)</span>
             </div>
           </div>
         </section>
 
         <!-- Compact Proof & Clear Next Steps -->
-        <section class="ct-section" aria-labelledby="ct-next-heading">
+        <section id="next-steps" class="ct-section" aria-labelledby="ct-next-heading">
           <div class="ct-container ct-next-band">
             <div class="ct-proof-panel">
               <div>
@@ -920,28 +1008,53 @@ export function renderLandingPage(container) {
       <div id="ct-verify-drawer" class="ct-drawer-backdrop is-hidden" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="ct-verify-title">
         <div class="ct-drawer-panel">
           <div class="ct-sheet-handle" data-sheet-close="verify" aria-hidden="true"><span class="ct-sheet-handle-bar"></span></div>
-          <div class="ct-drawer-head">
-            <div>
-              <span style="font-family: var(--ct-font-mono); font-size: 11px; color: var(--ct-forest); font-weight: 600;">SHA-256 Integrity Check</span>
-              <h2 id="ct-verify-title" style="margin: 2px 0 0; font-size: 17px; font-weight: 600;">Verify Report Authenticity</h2>
+          <div class="ct-drawer-head ct-drawer-head-forest">
+            <div class="ct-drawer-head-info">
+              <span class="ct-drawer-icon" aria-hidden="true">${icon('shieldCheck', 19)}</span>
+              <div>
+                <span class="ct-drawer-kicker">SHA-256 Integrity Check</span>
+                <h2 id="ct-verify-title" class="ct-drawer-title">Verify Report Authenticity</h2>
+              </div>
             </div>
             <button type="button" id="ct-close-verify" aria-label="Close verification drawer" class="ct-close-btn">${icon('x', 18)}</button>
           </div>
           <div class="ct-drawer-body">
-            <div class="ct-meth-block">
-              <h4>Enter SHA-256 Document Fingerprint</h4>
-              <p style="margin-bottom: 12px;">Paste the 12-character short seal or full 64-character SHA-256 hash printed on any CarbonTrack supplier PDF to inspect its seal status.</p>
-              <form id="ct-verify-form" style="display: flex; flex-direction: column; gap: 10px;">
-                <label for="ct-verify-hash-input" class="sr-only">SHA-256 fingerprint or 12-character seal</label>
-                <input id="ct-verify-hash-input" type="text" placeholder="e.g. 12-char seal or 64-char SHA-256 hex" class="ct-verify-input" />
-                <button type="submit" id="ct-verify-submit-btn" class="ct-btn ct-btn-primary" style="width: 100%;">Verify Fingerprint</button>
+            <div class="ct-drawer-card">
+              <h4 class="ct-drawer-card-title">Enter Document Fingerprint</h4>
+              <p class="ct-drawer-card-text">
+                Paste the 12-character short seal or full 64-character SHA-256 hex digest printed on any CarbonTrack disclosure PDF to confirm it has not been altered.
+              </p>
+              <form id="ct-verify-form" class="ct-verify-form">
+                <label for="ct-verify-hash-input" class="ct-field-label">SHA-256 hash or short seal</label>
+                <input id="ct-verify-hash-input" type="text" placeholder="e.g. a1b2c3d4e5f6 or full 64-char hex" class="ct-verify-input" autocomplete="off" spellcheck="false" />
+                <button type="submit" id="ct-verify-submit-btn" class="ct-btn ct-btn-primary" style="width: 100%; height: 44px;">
+                  ${icon('shieldCheck', 16)}
+                  <span>Verify Fingerprint</span>
+                </button>
               </form>
-              <div id="ct-verify-result" style="margin-top: 12px;" aria-live="polite"></div>
+              <div id="ct-verify-result" style="margin-top: 14px;" aria-live="polite"></div>
             </div>
 
-            <div class="ct-meth-block">
-              <h4>What Verification Confirms</h4>
-              <p>Every CarbonTrack PDF embeds a cryptographic SHA-256 digest of its shipment ledger, GLEC v3 factor revision, AI-vs-Manual provenance mix, and ±12% reporting interval.</p>
+            <div class="ct-drawer-card">
+              <h4 class="ct-drawer-card-title">What Each Seal Confirms</h4>
+              <ul class="ct-drawer-checklist">
+                <li>
+                  <span class="ct-check-dot" aria-hidden="true">${icon('check', 12)}</span>
+                  <div><strong>Ledger integrity</strong> — Confirms shipment weights, distances, and totals match the sealed snapshot.</div>
+                </li>
+                <li>
+                  <span class="ct-check-dot" aria-hidden="true">${icon('check', 12)}</span>
+                  <div><strong>Factor provenance</strong> — Records the exact GLEC v3 / ISO 14083 factor version and ±12% band used.</div>
+                </li>
+                <li>
+                  <span class="ct-check-dot" aria-hidden="true">${icon('check', 12)}</span>
+                  <div><strong>AI vs. manual mix</strong> — Preserves how much of the report originated from carrier receipts vs. manual entry.</div>
+                </li>
+              </ul>
+            </div>
+
+            <div class="ct-drawer-note">
+              <span>No account required to verify a report seal. Have a supplier PDF ready? Paste its footer hash above.</span>
             </div>
           </div>
         </div>
@@ -951,10 +1064,13 @@ export function renderLandingPage(container) {
       <div id="ct-meth-drawer" class="ct-drawer-backdrop is-hidden" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="ct-meth-title">
         <div class="ct-drawer-panel">
           <div class="ct-sheet-handle" data-sheet-close="meth" aria-hidden="true"><span class="ct-sheet-handle-bar"></span></div>
-          <div class="ct-drawer-head">
-            <div>
-              <span style="font-family: var(--ct-font-mono); font-size: 11px; color: var(--ct-forest); font-weight: 600;">GLEC v3 · ISO 14083</span>
-              <h2 id="ct-meth-title" style="margin: 2px 0 0; font-size: 17px; font-weight: 600;">How We Calculate Emissions</h2>
+          <div class="ct-drawer-head ct-drawer-head-forest">
+            <div class="ct-drawer-head-info">
+              <span class="ct-drawer-icon" aria-hidden="true">${icon('book', 19)}</span>
+              <div>
+                <span class="ct-drawer-kicker">GLEC v3.0 · ISO 14083</span>
+                <h2 id="ct-meth-title" class="ct-drawer-title">How We Calculate Emissions</h2>
+              </div>
             </div>
             <button type="button" id="ct-close-meth" aria-label="Close methodology drawer" class="ct-close-btn">${icon('x', 18)}</button>
           </div>
@@ -967,10 +1083,13 @@ export function renderLandingPage(container) {
       <div id="ct-about-drawer" class="ct-drawer-backdrop is-hidden" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="ct-about-title">
         <div class="ct-drawer-panel">
           <div class="ct-sheet-handle" data-sheet-close="about" aria-hidden="true"><span class="ct-sheet-handle-bar"></span></div>
-          <div class="ct-drawer-head">
-            <div>
-              <span style="font-family: var(--ct-font-mono); font-size: 11px; color: var(--ct-forest); font-weight: 600;">About CarbonTrack</span>
-              <h2 id="ct-about-title" style="margin: 2px 0 0; font-size: 17px; font-weight: 600;">Built for Supply Chain Reality</h2>
+          <div class="ct-drawer-head ct-drawer-head-forest">
+            <div class="ct-drawer-head-info">
+              <span class="ct-drawer-icon" aria-hidden="true">${icon('leaf', 19)}</span>
+              <div>
+                <span class="ct-drawer-kicker">About CarbonTrack</span>
+                <h2 id="ct-about-title" class="ct-drawer-title">Built for Supply Chain Reality</h2>
+              </div>
             </div>
             <button type="button" id="ct-close-about" aria-label="Close about drawer" class="ct-close-btn">${icon('x', 18)}</button>
           </div>
@@ -982,10 +1101,10 @@ export function renderLandingPage(container) {
       <!-- 4. Sample Report Preview Modal (Zero-Signup Primary CTA Target) -->
       <div id="ct-sample-modal" class="ct-modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="ct-sample-title">
         <div class="ct-modal ct-modal-wide">
-          <div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 14px; border-bottom: var(--ct-border);">
+          <div class="ct-modal-head">
             <div>
-              <span style="font-family: var(--ct-font-mono); font-size: 11px; color: var(--ct-forest); font-weight: 600;">Preview Disclosure Certificate</span>
-              <h2 id="ct-sample-title" style="margin: 2px 0 0; font-size: 18px; font-weight: 700;">Sample Scope 3 Freight Report</h2>
+              <span class="ct-drawer-kicker">Preview Disclosure Certificate</span>
+              <h2 id="ct-sample-title" class="ct-modal-title">Sample Scope 3 Freight Report</h2>
             </div>
             <button type="button" id="ct-close-sample" aria-label="Close sample report dialog" class="ct-close-btn">${icon('x', 18)}</button>
           </div>
@@ -1005,28 +1124,36 @@ export function renderLandingPage(container) {
 
       <!-- 5. Supplier Portal (Sign-In) Modal -->
       <div id="ct-signin-modal" class="ct-modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="ct-signin-title">
-        <div class="ct-modal">
-          <div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 14px; border-bottom: var(--ct-border);">
-            <h2 id="ct-signin-title" style="margin: 0; font-size: 17px; font-weight: 600;">Supplier Portal</h2>
+        <div class="ct-modal ct-signin-modal">
+          <div class="ct-signin-accent-bar" aria-hidden="true"></div>
+          <div class="ct-signin-head">
+            <div class="ct-signin-brand-row">
+              <span class="ct-brand-mark" aria-hidden="true">${icon('leaf', 16)}</span>
+              <div>
+                <h2 id="ct-signin-title" class="ct-modal-title">Sign in to CarbonTrack</h2>
+                <p class="ct-modal-sub">Access your Scope 3 freight workspace &amp; sealed reports.</p>
+              </div>
+            </div>
             <button type="button" id="ct-close-signin" aria-label="Close portal dialog" class="ct-close-btn">${icon('x', 18)}</button>
           </div>
-          <form id="ct-login-form" style="margin-top: 20px; display: flex; flex-direction: column; gap: 16px;">
-            <label style="display: flex; flex-direction: column; gap: 7px;">
-              <span style="font-size: 13.5px; font-weight: 500;">Work Email</span>
-              <input type="email" name="email" placeholder="name@company.com" required class="ct-hero-input" />
+          <form id="ct-login-form" class="ct-signin-form">
+            <label class="ct-signin-field">
+              <span>Work Email</span>
+              <input type="email" name="email" placeholder="name@company.com" required autocomplete="email" class="ct-hero-input" />
             </label>
-            <label style="display: flex; flex-direction: column; gap: 7px;">
-              <span style="font-size: 13.5px; font-weight: 500;">Password</span>
-              <input type="password" name="password" placeholder="Enter your password" required class="ct-hero-input" />
+            <label class="ct-signin-field">
+              <span>Password</span>
+              <input type="password" name="password" placeholder="Enter your password" required autocomplete="current-password" class="ct-hero-input" />
             </label>
-            <p id="ct-login-err" role="alert" style="display: none; margin: 0; font-size: 12.5px; color: #DC2626;"></p>
-            <button type="submit" class="ct-btn ct-btn-primary" style="width: 100%; height: 46px; font-size: 14.5px; margin-top: 4px;">
-              Enter Workspace →
+            <p id="ct-login-err" role="alert" class="ct-signin-err" style="display: none;"></p>
+            <button type="submit" class="ct-btn ct-btn-primary ct-signin-submit">
+              <span>Enter Workspace</span>
+              <span aria-hidden="true">→</span>
             </button>
           </form>
-          <div style="margin-top: 16px; padding-top: 14px; border-top: var(--ct-border); display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: var(--ct-ink-muted);">
-            <span>New supplier organization?</span>
-            <button type="button" data-nav="register" style="background: transparent; border: none; font-weight: 600; color: var(--ct-ink); cursor: pointer;">Create account →</button>
+          <div class="ct-signin-footer">
+            <span>New to CarbonTrack?</span>
+            <button type="button" data-nav="register" class="ct-signin-link">Create account →</button>
           </div>
         </div>
       </div>
@@ -1035,6 +1162,182 @@ export function renderLandingPage(container) {
 
   const rootLandingEl = container.querySelector('#top');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Official "Green Corridor Dawn" Opening Sequence (~4.8s + 0.9s Horizon Shutter Reveal)
+  // Echoes the hero's sunrise sky, deep forest green earth, living highway corridor & India Gate skyline.
+  if (shouldShowIntro && !document.getElementById('ct-intro-splash')) {
+    const introSplashEl = document.createElement('div');
+    introSplashEl.id = 'ct-intro-splash';
+    introSplashEl.className = 'ct-intro-splash';
+    introSplashEl.setAttribute('role', 'presentation');
+    introSplashEl.innerHTML = `
+      <!-- Deep Forest Dawn Backdrop + Soft Sunrise Glow -->
+      <div class="ct-intro-sky" aria-hidden="true">
+        <div class="ct-intro-sunrise"></div>
+        <div class="ct-intro-grid-overlay"></div>
+      </div>
+
+      <!-- Subtle Top Official Institutional Line -->
+      <div class="ct-intro-topbar" aria-hidden="true">
+        <span>CarbonTrack · India</span>
+        <span>GLEC v3 · ISO 14083</span>
+      </div>
+
+      <!-- Background-Matched Horizon, Freight Highway Arc & India Gate Skyline -->
+      <svg class="ct-intro-horizon-svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+        <defs>
+          <linearGradient id="ct-dawn-road" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#86EFAC" stop-opacity="0" />
+            <stop offset="30%" stop-color="#86EFAC" stop-opacity="0.55" />
+            <stop offset="68%" stop-color="#ECFDF5" stop-opacity="0.92" />
+            <stop offset="100%" stop-color="#86EFAC" stop-opacity="0" />
+          </linearGradient>
+          <linearGradient id="ct-dawn-leaf" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#34D399" stop-opacity="0.06" />
+            <stop offset="100%" stop-color="#A7F3D0" stop-opacity="0.18" />
+          </linearGradient>
+        </defs>
+
+        <!-- Sweeping Botanical Leaf Silhouette echoing Hero Right Sky -->
+        <path
+          class="ct-intro-sky-leaf"
+          d="M 1020 580 C 1045 340, 1215 160, 1465 110 C 1425 360, 1255 540, 1020 580 Z"
+        />
+        <path
+          class="ct-intro-sky-leaf-vein"
+          d="M 1020 580 C 1160 440, 1300 285, 1455 128"
+        />
+
+        <!-- Distant Rolling Hills / Agricultural Horizon -->
+        <path class="ct-intro-hill is-far" d="M -20 755 C 210 680, 420 735, 650 695 C 880 655, 1120 730, 1460 672 L 1460 920 L -20 920 Z" />
+        <path class="ct-intro-hill is-near" d="M -20 806 C 260 762, 540 818, 860 778 C 1120 746, 1310 788, 1460 760 L 1460 920 L -20 920 Z" />
+
+        <!-- Subtle India Gate & Skyline Linework Along the Right Horizon -->
+        <g class="ct-intro-skyline" stroke="#86EFAC" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" fill="none">
+          <path d="M 980 818 V 778 H 1002 V 818" />
+          <path d="M 1010 818 V 760 H 1036 V 818" />
+          <path d="M 1044 818 V 738 H 1072 V 818" />
+          <!-- India Gate -->
+          <path d="M 1094 818 V 714 H 1192 V 818" stroke-opacity="0.92" stroke-width="1.6" />
+          <path d="M 1084 714 H 1202" stroke-opacity="0.92" stroke-width="1.6" />
+          <path d="M 1102 714 V 700 H 1184 V 714" stroke-opacity="0.88" />
+          <path d="M 1114 700 V 692 H 1172 V 700" stroke-opacity="0.85" />
+          <path d="M 1124 692 C 1134 682, 1152 682, 1162 692" stroke-opacity="0.85" />
+          <path d="M 1122 818 V 766 C 1122 748, 1164 748, 1164 766 V 818" stroke-opacity="0.95" stroke-width="1.7" />
+          <!-- Right towers -->
+          <path d="M 1212 818 V 752 H 1240 V 818" />
+          <path d="M 1248 818 V 728 H 1278 V 818" />
+          <path d="M 1263 728 V 708" />
+          <path d="M 1286 818 V 764 H 1316 V 818" />
+          <path d="M 1324 818 V 742 H 1352 V 818" />
+        </g>
+
+        <!-- Clean Highway Corridor Curve & Luminous Freight Node -->
+        <path
+          id="ct-dawn-corridor-path"
+          class="ct-intro-corridor-path"
+          d="M -40 842 C 260 778, 560 830, 880 792 C 1120 764, 1300 798, 1480 768"
+        />
+        <circle class="ct-intro-transit-node" r="4.5">
+          <animateMotion dur="2.6s" begin="0.35s" fill="freeze" path="M -40 842 C 260 778, 560 830, 880 792 C 1120 764, 1300 798, 1480 768" />
+        </circle>
+        <circle class="ct-intro-transit-halo" r="14">
+          <animateMotion dur="2.6s" begin="0.35s" fill="freeze" path="M -40 842 C 260 778, 560 830, 880 792 C 1120 764, 1300 798, 1480 768" />
+        </circle>
+
+        <line x1="0" y1="818" x2="1440" y2="818" stroke="rgba(134, 239, 172, 0.22)" stroke-width="1" />
+      </svg>
+
+      <!-- Official Centered Brand Lockup -->
+      <div class="ct-intro-stage">
+        <div class="ct-intro-emblem" aria-hidden="true">
+          <svg class="ct-intro-compass-svg" viewBox="0 0 180 180">
+            <circle class="ct-intro-arc-outer" cx="90" cy="90" r="82" />
+            <circle class="ct-intro-arc-track" cx="90" cy="90" r="64" />
+            <circle class="ct-intro-arc-fill" cx="90" cy="90" r="64" />
+          </svg>
+          <div class="ct-intro-logo-tile">
+            ${icon('leaf', 38)}
+          </div>
+        </div>
+
+        <div class="ct-intro-wordmask">
+          <div class="ct-intro-wordmark" aria-label="CarbonTrack">
+            <span class="ct-intro-wm-part">Carbon</span><span class="ct-intro-wm-part is-accent">Track</span>
+          </div>
+        </div>
+
+        <div class="ct-intro-rule" aria-hidden="true"></div>
+
+        <p class="ct-intro-subtitle">India’s Carbon Intelligence Platform</p>
+
+        <div class="ct-intro-progress-wrap" aria-hidden="true">
+          <div class="ct-intro-progress">
+            <div class="ct-intro-progress-bar"></div>
+          </div>
+          <div id="ct-intro-caption" class="ct-intro-caption">Connecting Indian freight corridors…</div>
+        </div>
+      </div>
+
+      <button type="button" id="ct-intro-skip" class="ct-intro-skip">Skip intro</button>
+    `;
+    document.body.appendChild(introSplashEl);
+    try {
+      introSplashEl.querySelector('.ct-intro-horizon-svg')?.setCurrentTime?.(0);
+    } catch {
+      // Ignore if SVG timeline reset is unavailable
+    }
+
+    let dismissed = false;
+    const timers = [];
+    const captionEl = introSplashEl.querySelector('#ct-intro-caption');
+
+    const setCaption = (txt) => {
+      if (!captionEl) return;
+      captionEl.style.opacity = '0';
+      const t = window.setTimeout(() => {
+        if (!dismissed && captionEl) {
+          captionEl.textContent = txt;
+          captionEl.style.opacity = '1';
+        }
+      }, 200);
+      timers.push(t);
+    };
+
+    const onIntroEsc = (e) => {
+      if (e.key === 'Escape') dismissIntro();
+    };
+    const dismissIntro = () => {
+      if (dismissed) return;
+      dismissed = true;
+      timers.forEach((id) => window.clearTimeout(id));
+      window.removeEventListener('keydown', onIntroEsc);
+      introSplashEl.classList.add('is-leaving');
+      window.setTimeout(() => introSplashEl.remove(), 920);
+    };
+
+    timers.push(window.setTimeout(() => setCaption('Calibrating GLEC v3 emission factors…'), 1550));
+    timers.push(window.setTimeout(() => setCaption('Scope 3 Ledger · Ready'), 3100));
+    timers.push(window.setTimeout(dismissIntro, 4700));
+
+    introSplashEl.querySelector('#ct-intro-skip')?.addEventListener('click', dismissIntro);
+    window.addEventListener('keydown', onIntroEsc);
+  }
+
+  // Freight Coverage Marquee Pause/Play Toggle
+  const marqueeShellEl = container.querySelector('#ct-marquee-shell');
+  const marqueeToggleBtn = container.querySelector('#ct-marquee-toggle');
+  let isMarqueePaused = false;
+  marqueeToggleBtn?.addEventListener('click', () => {
+    isMarqueePaused = !isMarqueePaused;
+    marqueeShellEl?.classList.toggle('is-paused', isMarqueePaused);
+    marqueeToggleBtn.setAttribute('aria-pressed', String(isMarqueePaused));
+    marqueeToggleBtn.setAttribute(
+      'aria-label',
+      isMarqueePaused ? 'Resume freight gallery scrolling' : 'Pause freight gallery scrolling'
+    );
+    marqueeToggleBtn.textContent = isMarqueePaused ? 'Resume motion' : 'Pause motion';
+  });
 
   // Navigation wiring
   container.querySelectorAll('[data-nav]').forEach((el) => {
@@ -1089,54 +1392,111 @@ export function renderLandingPage(container) {
     });
   });
 
-  // Hero Card Verification Badge click
-  container.querySelector('#ct-hero-card-verify-btn')?.addEventListener('click', () => {
-    const firstHash = loadedSamples[0]?.shortHash || 'f4f17cd2965e';
-    openVerifyDrawer(firstHash);
+  // Hero Primary Workspace CTA ("Join Us" / Open Dashboard)
+  container.querySelector('#ct-hero-workspace-btn')?.addEventListener('click', () => {
+    navigate(isAuthenticated ? 'dashboard' : 'register');
   });
 
-  // Hero Email Form with live inline validation (success & error states)
-  const heroEmailInput = container.querySelector('#ct-hero-email');
-  const heroForm = container.querySelector('#ct-hero-form');
-  const heroFormBox = container.querySelector('#ct-hero-form-box');
-  const heroErr = container.querySelector('#ct-hero-err');
-  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  // Hero Rotating Second-Line Headline ("greener tomorrow." → related phrases)
+  const rotatingPhraseEl = container.querySelector('#ct-hero-rotating-phrase');
+  if (rotatingPhraseEl && !reducedMotion) {
+    let phraseIdx = 0;
+    const phraseInterval = window.setInterval(() => {
+      if (!container.isConnected) {
+        window.clearInterval(phraseInterval);
+        return;
+      }
+      rotatingPhraseEl.classList.add('is-swapping-out');
+      window.setTimeout(() => {
+        if (!container.isConnected) return;
+        phraseIdx = (phraseIdx + 1) % HERO_ROTATING_PHRASES.length;
+        rotatingPhraseEl.textContent = HERO_ROTATING_PHRASES[phraseIdx];
+        rotatingPhraseEl.classList.remove('is-swapping-out');
+        rotatingPhraseEl.classList.add('is-swapping-in');
+        window.requestAnimationFrame(() => {
+          window.requestAnimationFrame(() => {
+            rotatingPhraseEl.classList.remove('is-swapping-in');
+          });
+        });
+      }, 420);
+    }, 3600);
+  }
 
-  heroEmailInput?.addEventListener('input', () => {
-    const val = heroEmailInput.value.trim();
-    heroFormBox?.classList.remove('is-error', 'is-valid');
-    heroErr.classList.remove('is-error', 'is-valid');
-    if (!val) {
-      heroEmailInput.setAttribute('aria-invalid', 'false');
-      heroErr.textContent = '';
-      return;
-    }
-    if (emailPattern.test(val)) {
-      heroFormBox?.classList.add('is-valid');
-      heroEmailInput.setAttribute('aria-invalid', 'false');
-      heroErr.classList.add('is-valid');
-      heroErr.textContent = '✓ Valid work email — ready to create your supplier workspace.';
-    } else {
-      heroEmailInput.setAttribute('aria-invalid', 'false');
-      heroErr.textContent = '';
-    }
-  });
-
-  heroForm?.addEventListener('submit', (e) => {
+  // Hero Learn More smooth scroll
+  container.querySelector('#ct-hero-learn-btn')?.addEventListener('click', (e) => {
     e.preventDefault();
-    const trimmed = heroEmailInput.value.trim();
-    if (!trimmed || !emailPattern.test(trimmed)) {
-      heroFormBox?.classList.remove('is-valid');
-      heroFormBox?.classList.add('is-error');
-      heroEmailInput.setAttribute('aria-invalid', 'true');
-      heroErr.classList.remove('is-valid');
-      heroErr.classList.add('is-error');
-      heroErr.textContent = 'Please enter a valid work email address (e.g. logistics@company.com).';
-      heroEmailInput.focus();
-      return;
-    }
-    startRegister(trimmed);
+    container.querySelector('#workflow')?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
   });
+
+  // Hero Stats Info Popovers (accessible toggle + outside-click + Escape)
+  const statPopovers = [
+    {
+      btn: container.querySelector('#ct-stat-info-co2'),
+      pop: container.querySelector('#ct-popover-co2'),
+    },
+    {
+      btn: container.querySelector('#ct-stat-info-shipments'),
+      pop: container.querySelector('#ct-popover-shipments'),
+    },
+  ];
+  const closeAllStatPopovers = () => {
+    statPopovers.forEach(({ btn, pop }) => {
+      btn?.setAttribute('aria-expanded', 'false');
+      if (pop) pop.hidden = true;
+    });
+  };
+  statPopovers.forEach(({ btn, pop }) => {
+    btn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = Boolean(pop?.hidden);
+      closeAllStatPopovers();
+      if (willOpen && pop) {
+        pop.hidden = false;
+        btn.setAttribute('aria-expanded', 'true');
+      }
+    });
+  });
+  container.querySelector('#ct-pop-open-meth')?.addEventListener('click', () => {
+    closeAllStatPopovers();
+    openMethDrawer('factors');
+  });
+  document.addEventListener('click', (e) => {
+    if (!container.isConnected) return;
+    if (!(e.target instanceof Element) || !e.target.closest('.ct-hero-stat')) {
+      closeAllStatPopovers();
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && container.isConnected) closeAllStatPopovers();
+  });
+
+  // Smooth count-up on hero stats card (respects reduced motion)
+  const co2StatEl = container.querySelector('#ct-hero-stat-co2');
+  const shipStatEl = container.querySelector('#ct-hero-stat-shipments');
+  if (!reducedMotion && (co2StatEl || shipStatEl)) {
+    const startTs = performance.now();
+    const dur = 1100;
+    const stepStats = (now) => {
+      if (!container.isConnected) return;
+      const p = Math.min(1, (now - startTs) / dur);
+      const eased = 1 - Math.pow(1 - p, 3);
+      if (co2StatEl) {
+        co2StatEl.innerHTML = `${(482.41 * eased).toFixed(2)} <span>tCO<sub>2</sub>e</span>`;
+      }
+      if (shipStatEl) {
+        shipStatEl.textContent = Math.round(12530 * eased).toLocaleString('en-US');
+      }
+      if (p < 1) window.requestAnimationFrame(stepStats);
+    };
+    window.requestAnimationFrame(stepStats);
+  }
+
+  // Hero Bottom Feature Strip Actions
+  container.querySelector('#ct-feat-calc')?.addEventListener('click', () => {
+    container.querySelector('#estimator')?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+  });
+  container.querySelector('#ct-feat-verify')?.addEventListener('click', () => openVerifyDrawer());
+  container.querySelector('#ct-feat-climate')?.addEventListener('click', () => openMethDrawer('factors'));
 
   // Hero Landscape fallback & subtle mouse parallax
   const landscapeImg = container.querySelector('#ct-landscape-img');
@@ -1159,10 +1519,6 @@ export function renderLandingPage(container) {
     };
     window.addEventListener('mousemove', onMouseMove, { passive: true });
   }
-
-  ['#ct-hero-verify-link'].forEach((sel) =>
-    container.querySelector(sel)?.addEventListener('click', () => openVerifyDrawer())
-  );
 
   // Track dialog opener for focus restoration
   let lastTriggerEl = null;
@@ -1198,7 +1554,7 @@ export function renderLandingPage(container) {
   };
   const closeVerifyDrawer = () => closeDialog(verifyDrawer);
 
-  ['#ct-open-verify', '#ct-mobile-verify', '#ct-next-verify', '#ct-footer-verify', '#ct-footer-verify-btn', '#ct-demo-open-drawer'].forEach(
+  ['#ct-open-verify', '#ct-mobile-verify', '#ct-next-verify', '#ct-footer-verify', '#ct-footer-verify-btn'].forEach(
     (sel) => container.querySelector(sel)?.addEventListener('click', () => openVerifyDrawer())
   );
   container.querySelector('#ct-close-verify')?.addEventListener('click', closeVerifyDrawer);
@@ -1212,18 +1568,6 @@ export function renderLandingPage(container) {
       const res = await apiVerifyHash(raw);
       return { ok: true, res };
     } catch {
-      const sampleMatch = loadedSamples.find(
-        (s) => (s.hash || '').toLowerCase() === raw || (s.shortHash || '').toLowerCase() === raw
-      );
-      if (sampleMatch) {
-        return {
-          ok: true,
-          res: {
-            organization: { name: sampleMatch.organization },
-            report: sampleMatch,
-          },
-        };
-      }
       const localMatch = (verifiedReports || []).find(
         (r) => (r.hash || '').toLowerCase() === raw || (r.shortHash || '').toLowerCase() === raw
       );
@@ -1303,17 +1647,41 @@ export function renderLandingPage(container) {
     `
     ).join('');
 
-    methBodyEl.innerHTML = current.blocks
-      .map(
-        (b) => `
-      <div class="ct-meth-block">
-        <h4>${b.title}</h4>
-        <p>${b.body}</p>
+    const factorTableHtml =
+      current.id === 'factors'
+        ? `
+        <div class="ct-drawer-card">
+          <h4 class="ct-drawer-card-title">Published Mode Intensity Factors (WTW)</h4>
+          <table class="ct-factor-table">
+            <thead>
+              <tr>
+                <th>Freight Mode</th>
+                <th style="text-align: right;">kg CO₂e / t·km</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Sea Freight (Container)</td><td class="ct-tabular" style="text-align: right;">0.016</td></tr>
+              <tr><td>Rail Freight (Intermodal)</td><td class="ct-tabular" style="text-align: right;">0.030</td></tr>
+              <tr><td>Heavy Truck (Road)</td><td class="ct-tabular" style="text-align: right;">0.080</td></tr>
+              <tr><td>Air Freight (Express)</td><td class="ct-tabular" style="text-align: right;">0.600</td></tr>
+            </tbody>
+          </table>
+        </div>
+      `
+        : '';
+
+    methBodyEl.innerHTML =
+      current.blocks
+        .map(
+          (b) => `
+      <div class="ct-drawer-card">
+        <h4 class="ct-drawer-card-title">${b.title}</h4>
+        <p class="ct-drawer-card-text">${b.body}</p>
         ${b.formula ? `<div class="ct-formula-box">${b.formula}</div>` : ''}
       </div>
     `
-      )
-      .join('');
+        )
+        .join('') + factorTableHtml;
   }
 
   const closeMethDrawer = () => closeDialog(methDrawer);
@@ -1353,8 +1721,8 @@ export function renderLandingPage(container) {
 
   function renderAboutDrawer() {
     const tabs = [
-      { id: 'corridors', label: '01 Freight Corridors' },
-      { id: 'mission', label: '02 Mission & Contact' },
+      { id: 'mission', label: '01 Mission & Standards' },
+      { id: 'corridors', label: '02 Freight Modes' },
     ];
     aboutTabsEl.innerHTML = tabs
       .map(
@@ -1392,17 +1760,44 @@ export function renderLandingPage(container) {
       `;
     } else {
       aboutBodyEl.innerHTML = `
-        <div class="ct-meth-block">
-          <h4>Why CarbonTrack Exists</h4>
-          <p>Enterprise buyers face legal mandates to report Scope 3 emissions and require primary carrier data from SME suppliers. CarbonTrack replaces error-prone spreadsheets with verifiable GLEC v3 disclosures.</p>
+        <div class="ct-drawer-card">
+          <h4 class="ct-drawer-card-title">Why CarbonTrack Exists</h4>
+          <p class="ct-drawer-card-text">Scope 3 transport emissions account for a major share of supply chain footprints. CarbonTrack replaces error-prone spreadsheets with clean, traceable GLEC v3 disclosures built directly from carrier bills.</p>
         </div>
-        <div class="ct-meth-block">
-          <h4>Modes &amp; Standards Supported</h4>
-          <p>Covers Heavy Truck, Rail Freight, Sea Freight, and Air Freight under GLEC Framework v3 and ISO 14083, preserving AI-vs-Manual provenance and ±12% reporting intervals on every PDF.</p>
+        <div class="ct-drawer-stats-grid">
+          <div class="ct-drawer-mini-stat">
+            <strong>6</strong>
+            <span>Freight modes covered</span>
+          </div>
+          <div class="ct-drawer-mini-stat">
+            <strong>±12%</strong>
+            <span>GLEC uncertainty range</span>
+          </div>
+          <div class="ct-drawer-mini-stat">
+            <strong>SHA-256</strong>
+            <span>Cryptographic seal</span>
+          </div>
         </div>
-        <div class="ct-meth-block">
-          <h4>Buyer &amp; Onboarding Support</h4>
-          <p>Need onboarding guidance or help formatting carrier manifests? Email <a href="mailto:support@carbontrack.io" style="color:var(--ct-forest);font-weight:600;text-decoration:underline;">support@carbontrack.io</a> or browse the <button type="button" id="ct-about-dir-link" style="background:none;border:none;padding:0;color:var(--ct-forest);font-weight:600;text-decoration:underline;cursor:pointer;">Public Supplier Directory</button>.</p>
+        <div class="ct-drawer-card">
+          <h4 class="ct-drawer-card-title">Core Principles</h4>
+          <ul class="ct-drawer-checklist">
+            <li>
+              <span class="ct-check-dot" aria-hidden="true">${icon('check', 12)}</span>
+              <div><strong>Transparent methodology</strong> — Every calculation documents the exact factor version and source standard.</div>
+            </li>
+            <li>
+              <span class="ct-check-dot" aria-hidden="true">${icon('check', 12)}</span>
+              <div><strong>Honest data provenance</strong> — Preserves uploaded receipt extractions alongside manual shipment logs.</div>
+            </li>
+            <li>
+              <span class="ct-check-dot" aria-hidden="true">${icon('check', 12)}</span>
+              <div><strong>Zero-friction verification</strong> — Reviewers verify document fingerprints directly without needing an account.</div>
+            </li>
+          </ul>
+        </div>
+        <div class="ct-drawer-card">
+          <h4 class="ct-drawer-card-title">Support &amp; Onboarding</h4>
+          <p class="ct-drawer-card-text">Need help formatting carrier manifests or configuring your workspace? Email <a href="mailto:support@carbontrack.io" style="color:var(--ct-forest);font-weight:600;text-decoration:underline;">support@carbontrack.io</a> or browse the <button type="button" id="ct-about-dir-link" style="background:none;border:none;padding:0;color:var(--ct-forest);font-weight:600;text-decoration:underline;cursor:pointer;">Public Supplier Directory</button>.</p>
         </div>
       `;
       aboutBodyEl.querySelector('#ct-about-dir-link')?.addEventListener('click', () => {
@@ -1413,15 +1808,15 @@ export function renderLandingPage(container) {
   }
 
   const closeAboutDrawer = () => closeDialog(aboutDrawer);
-  function openAboutDrawer(tabId = 'corridors') {
+  function openAboutDrawer(tabId = 'mission') {
     activeAboutTab = tabId;
     renderAboutDrawer();
     openDialog(aboutDrawer, container.querySelector('#ct-close-about'));
   }
 
-  container.querySelector('#ct-open-about')?.addEventListener('click', () => openAboutDrawer('corridors'));
-  container.querySelector('#ct-mobile-about')?.addEventListener('click', () => openAboutDrawer('corridors'));
-  container.querySelector('#ct-footer-about')?.addEventListener('click', () => openAboutDrawer('corridors'));
+  container.querySelector('#ct-open-about')?.addEventListener('click', () => openAboutDrawer('mission'));
+  container.querySelector('#ct-mobile-about')?.addEventListener('click', () => openAboutDrawer('mission'));
+  container.querySelector('#ct-footer-about')?.addEventListener('click', () => openAboutDrawer('mission'));
   container.querySelector('#ct-footer-contact')?.addEventListener('click', () => openAboutDrawer('mission'));
   container.querySelector('#ct-close-about')?.addEventListener('click', closeAboutDrawer);
   aboutDrawer?.addEventListener('click', (e) => {
@@ -1794,98 +2189,6 @@ export function renderLandingPage(container) {
 
   updateEstimatorUI();
 
-  // 6. Live Pre-Seeded Verification Demo Section
-  const verifySamplesListEl = container.querySelector('#ct-verify-samples-list');
-  const verifyLiveResultEl = container.querySelector('#ct-verify-live-result');
-
-  function renderSampleCards(samples) {
-    if (!samples.length) {
-      verifySamplesListEl.innerHTML = `
-        <div class="ct-sample-hash-card">
-          <p style="margin: 0; font-size: 13px; color: var(--ct-ink-muted);">
-            Live sample records unavailable right now. Use "Enter Custom Hash" above to verify any SHA-256 PDF seal.
-          </p>
-        </div>
-      `;
-      return;
-    }
-
-    verifySamplesListEl.innerHTML = samples
-      .map(
-        (s) => `
-      <div class="ct-sample-hash-card">
-        <div>
-          <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px;">
-            <strong style="font-size: 14px;">${esc(s.organization)}</strong>
-            <span class="ct-tabular" style="font-family: var(--ct-font-mono); font-size: 11.5px; color: var(--ct-forest); font-weight: 600;">
-              ${Number(s.totalCo2eKg || 0).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg CO₂e
-            </span>
-          </div>
-          <div style="font-size: 12px; color: var(--ct-ink-muted); margin-bottom: 8px;">
-            ${esc(s.industry)} · ${esc(formatDisplayDate(s.periodStart))} – ${esc(formatDisplayDate(s.periodEnd))} · ${Number(s.shipmentCount || 0)} shipments
-          </div>
-          <code class="ct-hash-code ct-tabular">${esc(s.hash)}</code>
-        </div>
-
-        <div style="display: flex; gap: 8px;">
-          <button type="button" data-verify-sample="${esc(s.hash)}" class="ct-btn ct-btn-primary" style="flex: 1;">
-            Verify Live
-          </button>
-          <button type="button" data-inspect-sample="${esc(s.shortHash)}" class="ct-btn ct-btn-secondary">
-            Open Seal
-          </button>
-        </div>
-      </div>
-    `
-      )
-      .join('');
-
-    verifySamplesListEl.querySelectorAll('[data-verify-sample]').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        const hash = btn.dataset.verifySample;
-        const original = btn.textContent;
-        btn.disabled = true;
-        btn.textContent = 'Checking…';
-        const outcome = await executeVerification(hash);
-        if (outcome.ok && outcome.res?.report) {
-          const rep = outcome.res.report;
-          verifyLiveResultEl.innerHTML = `
-            <div class="ct-verify-badge-ok">
-              <strong>SHA-256 Live Match Confirmed</strong> — ${esc(outcome.res.organization?.name || 'Supplier')}<br />
-              Period: ${esc(formatDisplayDate(rep.periodStart))} – ${esc(formatDisplayDate(rep.periodEnd))} · Total: <strong>${Number(rep.totalCo2eKg || 0).toFixed(1)} kg CO₂e</strong> (±12% bounds) · Provenance: ${Number(rep.aiPct || 0)}% AI-extracted / ${Number(rep.manualPct || 0)}% manual · Factor: ${esc(rep.factorVersion || 'GLEC_v3')}<br />
-              <span style="font-family: var(--ct-font-mono); font-size: 11.5px;">Short seal: ${esc(rep.shortHash)}</span>
-            </div>
-          `;
-        } else {
-          verifyLiveResultEl.innerHTML = `
-            <div style="padding: 12px; border-radius: 6px; background: #FEE2E2; color: #991B1B; font-size: 12.5px;">
-              Unable to verify that fingerprint at the moment.
-            </div>
-          `;
-        }
-        btn.disabled = false;
-        btn.textContent = original;
-      });
-    });
-
-    verifySamplesListEl.querySelectorAll('[data-inspect-sample]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        openVerifyDrawer(btn.dataset.inspectSample);
-      });
-    });
-  }
-
-  apiGetVerifySamples()
-    .then((data) => {
-      if (!container.isConnected) return;
-      loadedSamples = Array.isArray(data?.samples) ? data.samples : [];
-      renderSampleCards(loadedSamples);
-    })
-    .catch(() => {
-      if (!container.isConnected) return;
-      renderSampleCards([]);
-    });
-
   // 7. Sample Report Preview Modal (Zero-Signup Primary CTA Target)
   const sampleModal = container.querySelector('#ct-sample-modal');
   const sampleBodyEl = container.querySelector('#ct-sample-body');
@@ -2087,11 +2390,46 @@ export function renderLandingPage(container) {
     });
   });
 
-  const onWindowScroll = () => {
-    if (!container.isConnected) {
-      window.removeEventListener('scroll', onWindowScroll);
-      return;
+  // Smooth bidirectional scroll fade-in / slow fade-out choreography for sections after the hero
+  const heroContentEl = container.querySelector('#hero-sec .ct-hero-content');
+  const scrollSections = Array.from(
+    container.querySelectorAll('#proof, #workflow, #estimator, #accuracy, #corridors, #next-steps')
+  );
+  const scrollRevealItems = Array.from(
+    container.querySelectorAll(
+      '.ct-proof-metric-cell, .ct-reliability-item, .ct-step-tab, .ct-transparency-cell, .ct-proof-panel, .ct-actions-panel'
+    )
+  );
+
+  if (!reducedMotion) {
+    scrollSections.forEach((sec) => sec.classList.add('ct-scroll-fx'));
+    scrollRevealItems.forEach((el, idx) => {
+      el.classList.add('ct-scroll-item');
+      el.style.setProperty('--ct-stagger', `${(idx % 4) * 65}ms`);
+    });
+
+    if ('IntersectionObserver' in window) {
+      const revealObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('is-inview');
+            }
+          });
+        },
+        { threshold: 0.12, rootMargin: '0px 0px -6% 0px' }
+      );
+      scrollRevealItems.forEach((el) => revealObserver.observe(el));
+    } else {
+      scrollRevealItems.forEach((el) => el.classList.add('is-inview'));
     }
+  }
+
+  let scrollTicking = false;
+  const applyScrollChoreography = () => {
+    scrollTicking = false;
+    if (!container.isConnected) return;
+
     const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
     const pct = Math.min(100, Math.max(0, (window.scrollY / maxScroll) * 100));
     if (railFillEl) railFillEl.style.height = `${pct.toFixed(1)}%`;
@@ -2113,7 +2451,60 @@ export function renderLandingPage(container) {
     railDots.forEach((dot) => {
       dot.classList.toggle('is-active', dot.dataset.railTarget === currentSectionId);
     });
+
+    if (reducedMotion) return;
+
+    const vh = window.innerHeight || 800;
+
+    // Gentle fade & lift on hero content as user scrolls past it
+    if (heroContentEl) {
+      const heroProgress = Math.min(1, Math.max(0, window.scrollY / (vh * 0.72)));
+      const heroOpacity = 1 - heroProgress * 0.82;
+      const heroLift = heroProgress * -28;
+      const heroScale = 1 - heroProgress * 0.025;
+      heroContentEl.style.opacity = heroOpacity.toFixed(3);
+      heroContentEl.style.transform = `translate3d(0, ${heroLift.toFixed(1)}px, 0) scale(${heroScale.toFixed(4)})`;
+    }
+
+    // Slow fade-in entering from bottom & slow fade-out scrolling past top for every section after hero
+    scrollSections.forEach((sec) => {
+      const rect = sec.getBoundingClientRect();
+      let opacity = 1;
+      let shiftY = 0;
+      let scale = 1;
+
+      // Entering from bottom viewport edge
+      if (rect.top > vh * 0.62) {
+        const enterT = Math.min(1, Math.max(0, (rect.top - vh * 0.62) / (vh * 0.48)));
+        const eased = enterT * enterT * (3 - 2 * enterT);
+        opacity = 1 - eased * 0.76;
+        shiftY = eased * 28;
+        scale = 1 - eased * 0.014;
+      }
+      // Slowly fading out as section scrolls upward past the top edge
+      else if (rect.bottom < vh * 0.42) {
+        const exitT = Math.min(1, Math.max(0, (vh * 0.42 - rect.bottom) / (vh * 0.44)));
+        const eased = exitT * exitT * (3 - 2 * exitT);
+        opacity = 1 - eased * 0.72;
+        shiftY = eased * -18;
+        scale = 1 - eased * 0.015;
+      }
+
+      sec.style.opacity = opacity.toFixed(3);
+      sec.style.transform = `translate3d(0, ${shiftY.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
+    });
+  };
+
+  const onWindowScroll = () => {
+    if (!container.isConnected) {
+      window.removeEventListener('scroll', onWindowScroll);
+      return;
+    }
+    if (!scrollTicking) {
+      scrollTicking = true;
+      window.requestAnimationFrame(applyScrollChoreography);
+    }
   };
   window.addEventListener('scroll', onWindowScroll, { passive: true });
-  onWindowScroll();
+  applyScrollChoreography();
 }
